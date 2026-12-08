@@ -1,6 +1,6 @@
 {
   "name": "arefevpro",
-  "version": "0.1.0-a",
+  "version": "0.1.0-b",
   "private": true,
   "type": "module",
   "engines": { "node": "^22.13 || >=24.0" },
@@ -14,14 +14,18 @@
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate deploy",
     "db:seed": "prisma db seed",
+    "auth:create-owner": "node --import tsx prisma/create-auth-user.ts owner",
+    "auth:create-test-user": "node --import tsx prisma/create-auth-user.ts test",
     "test": "node --import tsx --test tests/*.test.ts",
-    "test:integration": "node --import tsx --test tests/catalog.integration.ts"
+    "test:integration": "node --import tsx --test tests/*.integration.ts"
   },
   "dependencies": {
+    "@better-auth/prisma-adapter": "1.7.30",
     "@fontsource-variable/manrope": "^5.2.0",
     "@fontsource-variable/unbounded": "^5.2.0",
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
+    "better-auth": "1.7.30",
     "dotenv": "^18.0.10",
     "lucide-react": "1.89.0",
     "next": "16.5.1",
