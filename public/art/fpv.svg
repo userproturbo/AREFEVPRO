@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 205" fill="none">
+  <defs>
+    <pattern id="grid" width="25" height="25" patternUnits="userSpaceOnUse"><path d="M25 0H0V25" stroke="#88929a" stroke-opacity=".33" stroke-width=".65"/></pattern>
+    <g id="motor">
+      <path d="M-10-1v16c1 6 19 6 20 0V-1z" fill="#191f25" stroke="#d3d9dc" stroke-width="1"/>
+      <ellipse rx="10" ry="4.3" fill="#353c42" stroke="#d6dce0" stroke-width="1"/>
+      <path d="M-6 4v11m5-10v12m5-12v11m4-13v10" stroke="#909ba3" stroke-width=".7"/>
+      <path d="M-3-4v4c0 2 6 2 6 0v-4z" fill="#14191e" stroke="#d1d7dc" stroke-width=".85"/>
+    </g>
+    <path id="prop" d="M-43 5Q-18-4-4-2l5 2q20-9 45-10C28-2 16 4 4 3l-5-1C-18 8-34 8-43 5z"/>
+  </defs>
+  <path d="M119 20h241v163H119z" fill="url(#grid)"/>
+  <path d="M247 12v180m-76-96h173m-9-42v91m-174 25h187m-192 14h167" stroke="#748087" stroke-width=".55" opacity=".75"/>
+  <circle cx="252" cy="100" r="86" stroke="#6a757e" stroke-width=".75" opacity=".83"/>
+  <circle cx="252" cy="100" r="63" stroke="#67737b" stroke-width=".55" stroke-dasharray="4 5" opacity=".7"/>
+  <path d="m210 87 30 16 7 16-15 6-32-29-5-12 6-4zm87-13-35 26-6 15 15 4 30-28 6-16zm-58 39-53 20-11 10 15 8 50-16 18-7zm22 2 53 12 21 12-8 12-63-15-18-11z" fill="#282f36" stroke="#d6dce0" stroke-width="1.2" stroke-linejoin="round"/>
+  <path d="m210 88 31 21m23-1 33-28m-111 60 44-16m41 1 53 12" stroke="#909ca6" stroke-width="1"/>
+  <use href="#motor" transform="translate(198 76) scale(.86)"/><use href="#motor" transform="translate(303 68) scale(.87)"/>
+  <path d="m227 128 8-25 16-18 19 1 10 15-1 28-21 17-29-6z" fill="#292f36" stroke="#d6dce0" stroke-width="1.3"/>
+  <path d="m238 105 14-15 17 1 5 10-11 12-27 6zm-12 22 31-10 20 1-18 15-28 6zm4 13 27 7 19-15" stroke="#a6b0b7" stroke-width=".85"/>
+  <path d="m243 102 15-4 10 4-9 7-18 3zm-4 14 23-5m-15-19 4-6v-8l3-2 2 2v8m13 1 3-10v-6l3-2 2 2-1 8-3 8" stroke="#dce0e2" stroke-width="1"/>
+  <path d="m238 126 21 3 7 6-4 19-16 1-13-8v-16z" fill="#13191e" stroke="#d7dddf" stroke-width="1.2"/>
+  <ellipse cx="251" cy="140" rx="6.5" ry="7.1" stroke="#ff8124" stroke-width="1.6"/>
+  <ellipse cx="251" cy="140" rx="3.1" ry="3.5" stroke="#adb7bf" stroke-width=".8"/>
+  <use href="#motor" transform="translate(173 143)"/>
+  <use href="#motor" transform="translate(330 135)"/>
+  <g fill="#e97720" stroke="#ffa24c" stroke-width=".8">
+    <use href="#prop" transform="translate(198 72) scale(.87) rotate(-12)"/>
+    <use href="#prop" transform="translate(303 64) scale(.92) rotate(3)"/>
+    <use href="#prop" transform="translate(173 139) scale(1.15) rotate(-9)"/>
+    <use href="#prop" transform="translate(330 130) rotate(-7)"/>
+  </g>
+  <path d="M171 136v-5l2-2 2 2v5m153-9v-5l2-2 2 2v5m-136-59v-4l2-3 2 3v4m101-7v-4l2-2 2 2v4" stroke="#e0e5e7" stroke-width=".95"/>
+  <path d="M154 51h9m-4-4v8m159 125h10m-5-5v10M194 26v14m-6-7h12" stroke="#a0a9af" stroke-width=".65"/>
+</svg>

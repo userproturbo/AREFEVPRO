@@ -1,0 +1,16 @@
+node_modules/
+.next/
+.cache/
+.turbo/
+/out/
+/.vercel/
+next-env.d.ts
+*.tsbuildinfo
+.DS_Store
+*.log
+.env*
+.npmrc
+*.pem
+*.key
+*.p12
+*.pfx
