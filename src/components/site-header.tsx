@@ -6,10 +6,12 @@ import { usePathname } from "next/navigation";
 import { useRef } from "react";
 import type { Section } from "@/content/model";
 import { sectionPath } from "@/lib/format";
+import type { ProfileRole } from "@/lib/profile";
+import { ProfileDialog } from "./profile-dialog";
 import { SectionIcon } from "./section-icon";
 import { Wordmark } from "./wordmark";
 
-export function SiteHeader({ sections }: { sections: readonly Section[] }) {
+export function SiteHeader({ sections, role }: { sections: readonly Section[]; role: ProfileRole | null }) {
   const pathname = usePathname();
   const menu = useRef<HTMLDetailsElement>(null);
   const profile = useRef<HTMLDialogElement>(null);
@@ -86,16 +88,7 @@ export function SiteHeader({ sections }: { sections: readonly Section[] }) {
           </details>
         </div>
       </div>
-      <dialog ref={profile} className="profile-dialog" aria-labelledby="profile-title">
-        <form method="dialog">
-          <button className="icon-control dialog-close" aria-label="Закрыть" type="submit">
-            <X aria-hidden="true" />
-          </button>
-          <UserRound size={32} strokeWidth={1.4} aria-hidden="true" />
-          <h2 id="profile-title">Профиль</h2>
-          <p>Личные аккаунты появятся в следующих версиях портала. Закладки уже можно сохранять в этом браузере.</p>
-        </form>
-      </dialog>
+      <ProfileDialog dialog={profile} role={role} />
     </header>
   );
 }

@@ -5,6 +5,7 @@ import "./globals.css";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { getSections } from "@/content/catalog";
+import { getCurrentPrincipal } from "@/server/auth/session";
 
 export const dynamic = "force-dynamic";
 
@@ -15,13 +16,13 @@ export const metadata: Metadata = {
 };
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  const sections = await getSections();
+  const [sections, principal] = await Promise.all([getSections(), getCurrentPrincipal()]);
 
   return (
     <html lang="ru" data-scroll-behavior="smooth">
       <body>
         <a className="skip-link" href="#main">К содержанию</a>
-        <SiteHeader sections={sections} />
+        <SiteHeader sections={sections} role={principal?.role ?? null} />
         <main id="main" tabIndex={-1}>{children}</main>
         <SiteFooter />
       </body>
