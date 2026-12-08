@@ -4,7 +4,7 @@
 
 ## Локальный запуск
 
-Рекомендуем **Node.js 24 LTS** и поставляемый с ним npm. Для v0.1.0-a используется Node.js **24.23.0** на macOS ARM64. В ветке Node.js 22 минимум по требованиям Prisma — **22.12**. Node.js 20 снята с поддержки, а установка зависимостей на ней выдаёт `EBADENGINE` из-за `@prisma/streams-local`, которому нужен Node.js 22+. [Выпуски Node.js](https://nodejs.org/en/about/previous-releases), [требования Prisma 7](https://www.prisma.io/docs/guides/upgrade-prisma-orm/v7), [требования Prisma Streams Local](https://www.npmjs.com/package/@prisma/streams-local/v/0.1.11).
+Рекомендуем **Node.js 24 LTS** и поставляемый с ним npm. Файл `.nvmrc` выбирает эту ветку при запуске `nvm use`. Диапазон проекта в `package.json` — `^22.13 || >=24.0`. Для ветки 22 минимум 22.13 учитывает требования инструментов ESLint и Tailwind CSS. Prisma Streams Local требует Node.js 22 или новее. Проверки проекта выполняются на ветке 24. [Выпуски Node.js](https://nodejs.org/en/about/previous-releases), [требования Prisma 7](https://www.prisma.io/docs/guides/upgrade-prisma-orm/v7), [требования Prisma Streams Local](https://www.npmjs.com/package/@prisma/streams-local/v/0.1.11).
 
 Для локальной базы используйте Docker Compose или уже доступный PostgreSQL 18.
 
@@ -29,6 +29,7 @@ npm run test:integration
 npm run lint
 npm run typecheck
 npm run build
+npm audit --omit=dev
 ```
 
 Интеграционные тесты создают и удаляют собственную схему со случайным именем в локальной базе из `TEST_DATABASE_URL`. Сборка не обращается к БД. Для проверки собранного сайта с работающей базой выполните `npm start`.

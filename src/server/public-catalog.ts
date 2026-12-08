@@ -1,4 +1,4 @@
-import { fromArticleDocument } from "../content/article-document";
+import { validateArticleDocument } from "../content/article-document";
 import type { Post, PostSummary, Section } from "../content/model";
 import type { Prisma, PrismaClient } from "../generated/prisma/client";
 
@@ -21,7 +21,9 @@ const postSummaryFields = {
 } satisfies Prisma.PublicationSelect;
 
 const postOrder = [{ publishedAt: "desc" }, { slug: "asc" }] satisfies Prisma.PublicationOrderByWithRelationInput[];
+const documentFields = { id: true, content: true, contentVersion: true } satisfies Prisma.PublicationSelect;
 type PostRow = Prisma.PublicationGetPayload<{ select: typeof postSummaryFields }>;
+type DocumentRow = Prisma.PublicationGetPayload<{ select: typeof documentFields }>;
 
 function publicPosts(sectionSlug?: string): Prisma.PublicationWhereInput {
   return {
@@ -49,8 +51,15 @@ function words(value: string) {
   return value.normalize("NFKC").toLocaleLowerCase("ru").replaceAll("ё", "е").match(/[\p{L}\p{N}]+/gu) ?? [];
 }
 
-function searchableText(row: PostRow & { content: Prisma.JsonValue; contentVersion: number; section: { title: string } }) {
-  const body = fromArticleDocument(row.contentVersion, row.content);
+function readPublicationBody(row: DocumentRow) {
+  const result = validateArticleDocument(row.contentVersion, row.content);
+  if (result.ok) return result.body;
+
+  console.warn("[public-catalog] Article document rejected", { publicationId: row.id, issue: result.issue });
+  return null;
+}
+
+function searchableText(row: PostRow & { section: { title: string } }, body: Post["body"]) {
   const paragraphs = body.flatMap(({ title, blocks }) => [
     title,
     ...blocks.flatMap((block) => block.type === "paragraph" ? block.text : block.items),
@@ -87,13 +96,15 @@ export function createPublicCatalog(database: () => PrismaClient) {
     async getPost(slug: string): Promise<Post | null> {
       const row = await database().publication.findUnique({
         where: { slug, AND: publicPosts() },
-        select: { ...postSummaryFields, content: true, contentVersion: true, isDemo: true },
+        select: { ...postSummaryFields, ...documentFields, isDemo: true },
       });
-
-      return row && {
+      if (!row) return null;
+      const body = readPublicationBody(row);
+      if (!body) return null;
+      return {
         ...summarize(row),
         isDemo: row.isDemo,
-        body: fromArticleDocument(row.contentVersion, row.content),
+        body,
       };
     },
 
@@ -105,14 +116,15 @@ export function createPublicCatalog(database: () => PrismaClient) {
         where: publicPosts(),
         select: {
           ...postSummaryFields,
-          content: true,
-          contentVersion: true,
+          ...documentFields,
           section: { select: { slug: true, title: true } },
         },
         orderBy: postOrder,
       });
       return rows.filter((row) => {
-        const index = words(searchableText(row)).join(" ");
+        const body = readPublicationBody(row);
+        if (!body) return false;
+        const index = words(searchableText(row, body)).join(" ");
         return terms.every((term) => index.includes(term));
       }).map(summarize);
     },

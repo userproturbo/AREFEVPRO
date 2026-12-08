@@ -155,3 +155,43 @@ test("concurrent reseeding preserves edited content, slug, UUID and visibility w
   assert.equal(updated.visibility, "PRIVATE");
   assert.equal(await database.publication.findUnique({ where: { slug: "robot-fix" } }), null);
 });
+
+test("search skips invalid public documents and direct reads return null without logging content", async (t) => {
+  const section = await database.section.findUniqueOrThrow({ where: { slug: "travel" } });
+  const fixtures = [
+    { slug: "malformed-article", content: { type: "doc", content: [null] }, version: 1, issue: "invalid_structure" },
+    { slug: "unsupported-article", content: { type: "doc", content: [{ type: "image", attrs: { src: "do-not-log-this" } }] }, version: 1, issue: "unsupported_node" },
+    { slug: "future-article", content: commonPost.content, version: 2, issue: "unsupported_version" },
+  ] satisfies { slug: string; content: Prisma.InputJsonValue; version: number; issue: string }[];
+
+  const invalidPublicPosts = await database.publication.createManyAndReturn({
+    data: fixtures.map(({ slug, content, version }) => ({
+      ...commonPost, sectionId: section.id, title: "Тестовое снаряжение",
+      slug, content, contentVersion: version, status: "PUBLISHED", visibility: "PUBLIC", publishedAt: past,
+    })),
+    select: { id: true, slug: true },
+  });
+
+  await database.publication.create({
+    data: {
+      ...commonPost, sectionId: section.id, slug: "private-invalid-document", title: "Секретное снаряжение",
+      contentVersion: 2, status: "PUBLISHED", visibility: "PRIVATE", publishedAt: past,
+    },
+  });
+
+  const warning = t.mock.method(console, "warn", () => {});
+  assert.deepEqual((await catalog.searchPosts("снаряжение")).map(({ slug }) => slug), ["mountain-route"]);
+  for (const { slug } of invalidPublicPosts) assert.equal(await catalog.getPost(slug), null);
+  assert.equal(await catalog.getPost("private-invalid-document"), null);
+
+  const expected = fixtures.map(({ slug, issue }) => ({
+    publicationId: invalidPublicPosts.find((post) => post.slug === slug)?.id,
+    issue,
+  }));
+  assert.equal(warning.mock.callCount(), expected.length * 2);
+  assert.deepEqual(
+    warning.mock.calls.map(({ arguments: args }) => args).sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b))),
+    [...expected, ...expected].map((fields) => ["[public-catalog] Article document rejected", fields])
+      .sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b))),
+  );
+});

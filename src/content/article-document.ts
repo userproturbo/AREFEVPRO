@@ -4,6 +4,12 @@ export const articleContentVersion = 1;
 
 type ArticleBody = Post["body"];
 
+export type ArticleDocumentIssue = "invalid_structure" | "unsupported_node" | "unsupported_version";
+
+type ArticleDocumentValidation =
+  | { ok: true; body: ArticleBody }
+  | { ok: false; issue: ArticleDocumentIssue };
+
 function textNodes(text: string) {
   return text ? [{ type: "text", text }] : [];
 }
@@ -29,11 +35,18 @@ interface DocumentNode {
   type: string;
   content?: unknown;
   text?: unknown;
+  marks?: unknown;
   attrs?: { level?: unknown };
 }
 
-function invalidDocument(): never {
-  throw new Error("Invalid article document.");
+class ArticleDocumentError extends Error {
+  constructor(readonly issue: ArticleDocumentIssue) {
+    super(issue === "unsupported_version" ? "Unsupported article document version." : "Invalid article document.");
+  }
+}
+
+function invalidDocument(issue: ArticleDocumentIssue = "invalid_structure"): never {
+  throw new ArticleDocumentError(issue);
 }
 
 function readNode(value: unknown): DocumentNode {
@@ -44,22 +57,25 @@ function readNode(value: unknown): DocumentNode {
 }
 
 function readChildren(node: DocumentNode) {
-  const values = node.content ?? [];
+  const values = node.content === undefined ? [] : node.content;
   if (!Array.isArray(values)) invalidDocument();
   return values.map(readNode);
 }
 
 function readText(node: DocumentNode) {
   return readChildren(node).map((child) => {
-    if (child.type !== "text" || typeof child.text !== "string") invalidDocument();
+    if (child.type !== "text") invalidDocument("unsupported_node");
+    if (typeof child.text !== "string" || !child.text || child.content !== undefined) invalidDocument();
+    if (child.marks !== undefined && (!Array.isArray(child.marks) || child.marks.length > 0)) {
+      invalidDocument("unsupported_node");
+    }
     return child.text;
   }).join("");
 }
 
-export function fromArticleDocument(version: number, value: unknown): ArticleBody {
-  if (version !== articleContentVersion) throw new Error("Unsupported article document version.");
+function readDocument(value: unknown): ArticleBody {
   const root = readNode(value);
-  if (root.type !== "doc") invalidDocument();
+  if (root.type !== "doc" || !Array.isArray(root.content)) invalidDocument();
 
   const body: { title: string; blocks: ContentBlock[] }[] = [];
   let section = { title: "", blocks: [] as ContentBlock[] };
@@ -87,10 +103,26 @@ export function fromArticleDocument(version: number, value: unknown): ArticleBod
         });
         break;
       default:
-        invalidDocument();
+        invalidDocument("unsupported_node");
     }
   }
 
   if (section.title || section.blocks.length) body.push(section);
   return body;
+}
+
+export function validateArticleDocument(version: unknown, value: unknown): ArticleDocumentValidation {
+  if (version !== articleContentVersion) return { ok: false, issue: "unsupported_version" };
+  try {
+    return { ok: true, body: readDocument(value) };
+  } catch (error) {
+    if (!(error instanceof ArticleDocumentError)) throw error;
+    return { ok: false, issue: error.issue };
+  }
+}
+
+export function fromArticleDocument(version: number, value: unknown): ArticleBody {
+  const result = validateArticleDocument(version, value);
+  if (!result.ok) invalidDocument(result.issue);
+  return result.body;
 }
