@@ -17,7 +17,7 @@ export default async function SearchPage({ searchParams }: {
   searchParams: Promise<{ q?: string | string[] }>;
 }) {
   const query = getQueryParam((await searchParams).q).slice(0, 160).trim();
-  const results = query ? searchPosts(query) : [];
+  const [results, sections] = query ? await Promise.all([searchPosts(query), getSections()]) : [[], []];
 
   return (
     <div className="wrap inner-page">
@@ -40,7 +40,7 @@ export default async function SearchPage({ searchParams }: {
             <SectionHeading id="search-results-title">Результаты поиска</SectionHeading>
             <p>Найдено: {results.length}</p>
           </div>
-          {results.length > 0 ? <PostGrid posts={results} sections={getSections()} />
+          {results.length > 0 ? <PostGrid posts={results} sections={sections} />
             : <p className="empty-note">По запросу «{query}» ничего не найдено. Попробуйте другое слово или откройте <Link href="/posts">всю ленту</Link>.</p>}
         </section>
       ) : (

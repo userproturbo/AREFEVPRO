@@ -1,7 +1,7 @@
 import { CalendarDays, Eye, Heart, MessageSquare } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import type { Post, Section } from "@/content/model";
+import type { PostSummary, Section } from "@/content/model";
 import { formatDate, postPath } from "@/lib/format";
 import { BookmarkButton } from "./bookmark-button";
 import { SectionIcon } from "./section-icon";
@@ -30,7 +30,7 @@ export function CategoryBadge({ section }: { section: Section }) {
   return <span className="category-badge"><SectionIcon icon={section.icon} size={19} />{section.title}</span>;
 }
 
-export function PostGrid({ posts, sections }: { posts: readonly Post[]; sections: readonly Section[] }) {
+export function PostGrid({ posts, sections }: { posts: readonly PostSummary[]; sections: readonly Section[] }) {
   const sectionsBySlug = new Map(sections.map((section) => [section.slug, section]));
 
   return (

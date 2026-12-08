@@ -9,22 +9,18 @@ import { getPosts, getSection, getSections } from "@/content/catalog";
 
 type PageProps = { params: Promise<{ slug: string }> };
 
-export function generateStaticParams() {
-  return getSections().map(({ slug }) => ({ slug }));
-}
-
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-  const section = getSection((await params).slug);
+  const section = await getSection((await params).slug);
   if (!section) notFound();
 
   return { title: section.title, description: section.description };
 }
 
 export default async function SectionPage({ params }: PageProps) {
-  const section = getSection((await params).slug);
+  const section = await getSection((await params).slug);
   if (!section) notFound();
 
-  const posts = getPosts(section.slug);
+  const [posts, sections] = await Promise.all([getPosts(section.slug), getSections()]);
 
   return (
     <div className="wrap inner-page">
@@ -40,7 +36,7 @@ export default async function SectionPage({ params }: PageProps) {
       <section className="page-results" aria-labelledby="section-posts">
         <SectionHeading id="section-posts">Публикации раздела</SectionHeading>
         {posts.length > 0
-          ? <PostGrid posts={posts} sections={getSections()} />
+          ? <PostGrid posts={posts} sections={sections} />
           : <p className="empty-note">В этом разделе пока нет публикаций.</p>}
       </section>
     </div>

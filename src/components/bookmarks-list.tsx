@@ -2,11 +2,11 @@
 
 import { ArrowRight, Bookmark } from "lucide-react";
 import Link from "next/link";
-import type { Post, Section } from "@/content/model";
+import type { PostSummary, Section } from "@/content/model";
 import { useBookmarkIds } from "@/lib/bookmarks";
 import { PostGrid } from "./post-cards";
 
-export function BookmarksList({ posts, sections }: { posts: readonly Post[]; sections: readonly Section[] }) {
+export function BookmarksList({ posts, sections }: { posts: readonly PostSummary[]; sections: readonly Section[] }) {
   const ids = useBookmarkIds();
   if (ids === undefined) return <p className="empty-note" role="status">Загружаем закладки…</p>;
 

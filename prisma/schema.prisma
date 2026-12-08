@@ -1,0 +1,69 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum SectionVisibility {
+  HIDDEN
+  PUBLIC
+}
+
+enum SectionIcon {
+  mountains
+  robot
+  drone
+  chip
+  folder
+}
+
+enum PublicationStatus {
+  DRAFT
+  PUBLISHED
+}
+
+enum PublicationVisibility {
+  PRIVATE
+  PUBLIC
+}
+
+model Section {
+  id           String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  slug         String            @unique @db.VarChar(120)
+  title        String
+  description  String
+  icon         SectionIcon       @default(folder)
+  artwork      String
+  sortOrder    Int               @default(0)
+  visibility   SectionVisibility @default(HIDDEN)
+  createdAt    DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime          @default(now()) @updatedAt @db.Timestamptz(3)
+  publications Publication[]
+
+  @@index([visibility, sortOrder, slug])
+}
+
+model Publication {
+  id             String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  slug           String                @unique @db.VarChar(120)
+  title          String
+  summary        String
+  content        Json
+  contentVersion Int                   @default(1)
+  sectionId      String                @db.Uuid
+  section        Section               @relation(fields: [sectionId], references: [id], onDelete: Restrict)
+  coverSrc       String
+  coverAlt       String
+  status         PublicationStatus     @default(DRAFT)
+  visibility     PublicationVisibility @default(PRIVATE)
+  isDemo         Boolean               @default(false)
+  createdAt      DateTime              @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime              @default(now()) @updatedAt @db.Timestamptz(3)
+  publishedAt    DateTime?             @db.Timestamptz(3)
+
+  @@index([status, visibility, publishedAt])
+  @@index([sectionId, status, visibility, publishedAt])
+}
