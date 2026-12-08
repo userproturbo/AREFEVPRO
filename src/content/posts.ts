@@ -1,8 +1,9 @@
 import type { Post } from "./model";
 import type { SectionSlug } from "./sections";
 
-export const posts: readonly Post<SectionSlug>[] = [
+export const posts: readonly (Omit<Post<SectionSlug>, "isDemo"> & { id: string })[] = [
   {
+    id: "d101ed7c-fe61-4d87-af65-3078ab96168e",
     slug: "mountain-route",
     section: "travel",
     title: "Новый маршрут: горы, техника, снаряжение",
@@ -26,6 +27,7 @@ export const posts: readonly Post<SectionSlug>[] = [
     ],
   },
   {
+    id: "fcaccdd1-cff9-4350-934f-fb9976673968",
     slug: "robot-fix",
     section: "robots",
     title: "Robot Fix: обновление, UI и голос",
@@ -48,6 +50,7 @@ export const posts: readonly Post<SectionSlug>[] = [
     ],
   },
   {
+    id: "fd88cee7-1c23-4f82-bed5-3598556e41e1",
     slug: "fpv-build",
     section: "fpv",
     title: "Сборка и настройка 5″ FPV",
@@ -70,6 +73,7 @@ export const posts: readonly Post<SectionSlug>[] = [
     ],
   },
   {
+    id: "d3c7c78b-24b9-4c79-8f25-d1a3e843130c",
     slug: "local-ai-notes",
     section: "ai",
     title: "Локальный AI для заметок по проектам",

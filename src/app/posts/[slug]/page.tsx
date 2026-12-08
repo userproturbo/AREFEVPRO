@@ -6,17 +6,13 @@ import { notFound } from "next/navigation";
 import { BookmarkButton } from "@/components/bookmark-button";
 import { Breadcrumb } from "@/components/breadcrumb";
 import { CategoryBadge, FutureEngagement, PostDate } from "@/components/post-cards";
-import { getPost, getPosts, getSection } from "@/content/catalog";
+import { getPost, getSection } from "@/content/catalog";
 import { sectionPath } from "@/lib/format";
 
 type PageProps = { params: Promise<{ slug: string }> };
 
-export function generateStaticParams() {
-  return getPosts().map(({ slug }) => ({ slug }));
-}
-
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-  const post = getPost((await params).slug);
+  const post = await getPost((await params).slug);
   if (!post) notFound();
 
   return {
@@ -34,10 +30,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 }
 
 export default async function PostPage({ params }: PageProps) {
-  const post = getPost((await params).slug);
+  const post = await getPost((await params).slug);
   if (!post) notFound();
 
-  const section = getSection(post.section);
+  const section = await getSection(post.section);
   const parent = section ? { title: section.title, href: sectionPath(section.slug) } : undefined;
 
   return (
@@ -50,7 +46,7 @@ export default async function PostPage({ params }: PageProps) {
           <p className="article-summary">{post.summary}</p>
           <div className="article-meta">
             <PostDate date={post.publishedOn} />
-            <span className="demo-label">Демонстрационная публикация</span>
+            {post.isDemo && <span className="demo-label">Демонстрационная публикация</span>}
             <FutureEngagement />
             <BookmarkButton slug={post.slug} />
           </div>
@@ -59,12 +55,12 @@ export default async function PostPage({ params }: PageProps) {
           <Image src={post.cover.src} alt={post.cover.alt} fill preload />
         </div>
         <div className="article-body">
-          {post.body.map(({ title, blocks }) => (
-            <section key={title}>
-              <h2>{title}</h2>
+          {post.body.map(({ title, blocks }, sectionIndex) => (
+            <section key={sectionIndex}>
+              {title && <h2>{title}</h2>}
               {blocks.map((block, index) => block.type === "paragraph"
                 ? <p key={index}>{block.text}</p>
-                : <ul key={index}>{block.items.map((item) => <li key={item}>{item}</li>)}</ul>)}
+                : <ul key={index}>{block.items.map((item, itemIndex) => <li key={itemIndex}>{item}</li>)}</ul>)}
             </section>
           ))}
         </div>

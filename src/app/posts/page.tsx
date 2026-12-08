@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Breadcrumb } from "@/components/breadcrumb";
 import { PublicationFeed } from "@/components/publication-feed";
-import { getPosts, getSection, getSections } from "@/content/catalog";
+import { getPosts, getSections } from "@/content/catalog";
 import { getQueryParam } from "@/lib/format";
 
 export const metadata: Metadata = {
@@ -13,7 +13,8 @@ export default async function PostsPage({ searchParams }: {
   searchParams: Promise<{ section?: string | string[] }>;
 }) {
   const query = getQueryParam((await searchParams).section);
-  const selected = getSection(query)?.slug ?? "";
+  const [sections, posts] = await Promise.all([getSections(), getPosts()]);
+  const selected = sections.some(({ slug }) => slug === query) ? query : "";
 
   return (
     <div className="wrap inner-page">
@@ -22,7 +23,7 @@ export default async function PostsPage({ searchParams }: {
         <h1>Лента публикаций</h1>
         <p>Материалы о путешествиях, технологиях и личных проектах.</p>
       </header>
-      <PublicationFeed key={selected} posts={getPosts()} sections={getSections()} initialSection={selected} />
+      <PublicationFeed key={selected} posts={posts} sections={sections} initialSection={selected} />
     </div>
   );
 }

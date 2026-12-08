@@ -3,7 +3,7 @@
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import type { Post, Section } from "@/content/model";
+import type { PostSummary, Section } from "@/content/model";
 import { SectionHeading } from "./heading";
 import { PostGrid } from "./post-cards";
 
@@ -13,7 +13,7 @@ export function PublicationFeed({
   initialSection = "",
   preview = false,
 }: {
-  posts: readonly Post[];
+  posts: readonly PostSummary[];
   sections: readonly Section[];
   initialSection?: string;
   preview?: boolean;

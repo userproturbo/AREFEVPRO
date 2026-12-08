@@ -9,7 +9,15 @@ next-env.d.ts
 .DS_Store
 *.log
 .env*
+!/.env.example
 .npmrc
+/src/generated/prisma/
+/postgres-data/
+/db-dumps/
+*.dump
+*.dump.gz
+*.pgdump
+*.sql.gz
 *.pem
 *.key
 *.p12
