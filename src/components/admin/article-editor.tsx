@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { articleExtensions, specialNode, ArticleCodeBlock } from "@/content/editor/extensions";
 import { blockRegistry, isBlockType, type BlockType } from "@/content/editor/blocks";
-import { insertAtBoundary, selectedBlock, selectedTable, deleteTableAt, moveBlock, deleteBlock, blockTitles } from "@/content/editor/block-operations";
+import { insertAtBoundary, selectedBlock, selectedTable, deleteTableAt, canDeleteNodeAt, deleteNodeAt, moveBlock, deleteBlock, blockTitles } from "@/content/editor/block-operations";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { blockBoundaries } from "./block-boundaries";
 import { BlockMenu } from "./block-menu";
@@ -36,7 +36,7 @@ export function ArticleEditor({ document, onChange }: { document: ArticleJSON; o
   const [link, setLink] = useState<LinkSelection | null>(null);
   const [blockMenuOpen, setBlockMenuOpen] = useState(false);
   const [insertion, setInsertion] = useState<{ doc: ProseMirrorNode; position: number; label: string } | null>(null);
-  const [pendingDelete, setPendingDelete] = useState<{ doc: ProseMirrorNode; position: number; label: string; table?: boolean; selection: ReturnType<Selection["toJSON"]> } | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<{ doc: ProseMirrorNode; position: number; label: string; table?: boolean; exactNode?: boolean; selection: ReturnType<Selection["toJSON"]> } | null>(null);
   const [deletedDoc, setDeletedDoc] = useState<ProseMirrorNode | null>(null);
   const openInsertion = useCallback((doc: ProseMirrorNode, position: number, label: string) => {
     setInsertion({ doc, position, label }); setBlockMenuOpen(true);
@@ -64,12 +64,12 @@ export function ArticleEditor({ document, onChange }: { document: ArticleJSON; o
       attributes: { class: "tiptap-document", "aria-label": "Основной контент", role: "textbox", "aria-multiline": "true" },
       handleKeyDown(view, event) {
         if (["Backspace", "Delete"].includes(event.key) && view.state.selection instanceof NodeSelection) {
-          const block = selectedBlock(view.state);
-          if (block) {
-            event.preventDefault();
-            setPendingDelete({ doc: view.state.doc, position: block.position, label: blockTitles[block.node.type.name] ?? "Блок", selection: view.state.selection.toJSON() });
-            return true;
-          }
+          event.preventDefault();
+          const { selection, doc } = view.state;
+          if (!canDeleteNodeAt(doc, selection.from)) {
+            setMessage("Этот вложенный узел нельзя удалить отдельно без изменения родительской структуры. Удаление отменено.");
+          } else setPendingDelete({ doc, position: selection.from, label: blockTitles[selection.node.type.name] ?? "Выбранный узел", exactNode: true, selection: selection.toJSON() });
+          return true;
         }
         if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
           event.preventDefault();
@@ -215,7 +215,8 @@ export function ArticleEditor({ document, onChange }: { document: ArticleJSON; o
         setMessage("Документ изменился. Выберите блок заново."); setPendingDelete(null); return;
       }
       const removed = editor.chain().focus().command(({ tr }) => pendingDelete.table
-        ? deleteTableAt(tr, pendingDelete.position) : deleteBlock(tr, pendingDelete.position)).run();
+        ? deleteTableAt(tr, pendingDelete.position) : pendingDelete.exactNode
+          ? deleteNodeAt(tr, pendingDelete.position) : deleteBlock(tr, pendingDelete.position)).run();
       if (removed) setDeletedDoc(editor.state.doc);
       else setMessage("Не удалось удалить выбранный узел. Выберите его заново.");
       setPendingDelete(null);

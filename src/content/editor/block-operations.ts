@@ -25,22 +25,29 @@ export function selectedTable(state: EditorState) {
   }
   return undefined;
 }
-export function deleteTableAt(tr: Transaction, position: number) {
-  const table = tr.doc.nodeAt(position);
-  if (table?.type.name !== "table") return false;
+/** Exact-node deletion must never expand to an ancestor to satisfy the schema. */
+export function canDeleteNodeAt(doc: Node, position: number) {
+  const node = doc.nodeAt(position);
+  if (!node?.isBlock || ["tableRow", "tableCell", "tableHeader", "listItem"].includes(node.type.name)) return false;
+  const $position = doc.resolve(position);
+  const index = $position.index();
+  return $position.parent.canReplace(index, index + 1)
+    || $position.parent.canReplaceWith(index, index + 1, doc.type.schema.nodes.paragraph);
+}
+export function deleteNodeAt(tr: Transaction, position: number) {
+  if (!canDeleteNodeAt(tr.doc, position)) return false;
+  const node = tr.doc.nodeAt(position)!;
   const $position = tr.doc.resolve(position);
   const index = $position.index();
   closeHistory(tr);
-  if ($position.parent.canReplace(index, index + 1)) tr.delete(position, position + table.nodeSize);
-  else {
-    // Keep an otherwise empty quote, cell or document valid without removing its container.
-    const paragraph = tr.doc.type.schema.nodes.paragraph.create();
-    if (!$position.parent.canReplaceWith(index, index + 1, paragraph.type)) return false;
-    tr.replaceWith(position, position + table.nodeSize, paragraph);
-  }
+  if ($position.parent.canReplace(index, index + 1)) tr.delete(position, position + node.nodeSize);
+  else tr.replaceWith(position, position + node.nodeSize, tr.doc.type.schema.nodes.paragraph.create());
   tr.setSelection(Selection.near(tr.doc.resolve(Math.min(position, tr.doc.content.size))));
   tr.scrollIntoView();
   return true;
+}
+export function deleteTableAt(tr: Transaction, position: number) {
+  return tr.doc.nodeAt(position)?.type.name === "table" && deleteNodeAt(tr, position);
 }
 export function insertAtBoundary(tr: Transaction, position: number, node: Node) {
   if (position !== tr.doc.content.size && !topLevelBlocks(tr.doc).some(block => block.position === position)) return false;

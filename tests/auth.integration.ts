@@ -617,3 +617,7 @@ test("editor UX preserves whole blocks, contextual insertion, keyboard controls 
 test("nested table deletion preserves quotes, lists, outer cells, surrounding code, undo/redo and saved documents", { timeout: 180_000 }, async () => {
   await runBrowserCheck((await import("./editor-ux-browser")).checkNestedTableDeletionInBrowser);
 });
+
+test("keyboard deletion targets exact nested nodes and preserves containers, history, snapshots and saved JSON", { timeout: 180_000 }, async () => {
+  await runBrowserCheck((await import("./editor-keyboard-browser")).checkKeyboardDeletion);
+});

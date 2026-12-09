@@ -123,3 +123,34 @@ test("table deletion preserves nested containers, siblings, attributes and exact
   assert.equal(selectedTable(state), undefined);
   assert.equal(deleteTableAt(state.tr, 0), false);
 });
+
+test("exact selected-node deletion preserves nested blocks and refuses invalid container changes", async () => {
+  const { canDeleteNodeAt, deleteNodeAt } = await import("../src/content/editor/block-operations");
+  const empty = schema.nodes.paragraph.create();
+  const quote = (children: typeof nodes) => schema.nodes.blockquote.create(null, children);
+  const list = (children: typeof nodes) => schema.nodes.orderedList.create({ start: 5 }, schema.nodes.listItem.create(null, children));
+  const cell = (children: typeof nodes) => schema.nodes.table.create(null, schema.nodes.tableRow.create(null,
+    schema.nodes.tableCell.create({ align: "right", colwidth: [240] }, children)));
+  for (const target of nodes.slice(1, 6).concat(nodes.at(-1)!)) {
+    for (const [before, after] of [
+      [quote([p("Before"), target, p("After")]), quote([p("Before"), p("After")])],
+      [list([p("Before"), target, p("After")]), list([p("Before"), p("After")])],
+      [cell([p("Before"), target, p("After")]), cell([p("Before"), p("After")])],
+      [quote([target]), quote([empty])], [cell([target]), cell([empty])],
+    ]) {
+      const doc = schema.nodes.doc.create(null, before); let position = -1;
+      doc.descendants((node, at) => { if (node === target) position = at; });
+      const state = EditorState.create({ schema, doc, selection: NodeSelection.create(doc, position), plugins: [history()] });
+      assert.ok(canDeleteNodeAt(doc, state.selection.from)); const tr = state.tr;
+      assert.ok(deleteNodeAt(tr, state.selection.from)); const changed = state.apply(tr);
+      assert.deepEqual(changed.doc.toJSON(), schema.nodes.doc.create(null, after).toJSON());
+      readAdvancedDocument(changed.doc.toJSON()); historyRoundTrip(state, changed);
+    }
+  }
+  const doc = schema.nodes.doc.create(null, cell([p("Keep")]));
+  for (const position of [1, 2]) { // A sole table row or cell cannot be replaced with a paragraph.
+    const state = EditorState.create({ schema, doc, selection: NodeSelection.create(doc, position) });
+    assert.equal(canDeleteNodeAt(doc, position), false); const tr = state.tr;
+    assert.equal(deleteNodeAt(tr, position), false); assert.equal(tr.steps.length, 0); assert.ok(tr.doc.eq(doc));
+  }
+});
