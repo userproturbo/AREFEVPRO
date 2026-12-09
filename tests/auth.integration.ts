@@ -609,3 +609,11 @@ test("browser regression preserves mixed blocks, links, Markdown, undo/redo and 
 test("review regressions preserve delayed document and metadata autosaves", { timeout: 180_000 }, async () => {
   await runBrowserCheck((await import("./review-browser")).checkReviewInBrowser);
 });
+
+test("editor UX preserves whole blocks, contextual insertion, keyboard controls and in-flight move autosaves", { timeout: 180_000 }, async () => {
+  await runBrowserCheck((await import("./editor-ux-browser")).checkEditorUXInBrowser);
+});
+
+test("nested table deletion preserves quotes, lists, outer cells, surrounding code, undo/redo and saved documents", { timeout: 180_000 }, async () => {
+  await runBrowserCheck((await import("./editor-ux-browser")).checkNestedTableDeletionInBrowser);
+});

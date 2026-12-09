@@ -1,36 +1,55 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { EditorContent, ReactNodeViewRenderer, useEditor } from "@tiptap/react";
 import { getMarkRange } from "@tiptap/core";
-import { TextSelection } from "@tiptap/pm/state";
+import { NodeSelection, Selection, TextSelection } from "@tiptap/pm/state";
 import {
   Bold, Italic, Underline, Strikethrough, List, ListOrdered, Quote, Minus, Code, CodeXml,
-  Link2, Table2, Undo2, Redo2, Plus, Info, Workflow, Sigma, Bot, Rows3, Columns3,
+  Link2, Table2, Undo2, Redo2, Rows3, Columns3, ArrowUp, ArrowDown, ArrowUpFromLine, ArrowDownFromLine,
   Trash2, type LucideIcon,
 } from "lucide-react";
 import { articleExtensions, specialNode, ArticleCodeBlock } from "@/content/editor/extensions";
 import { blockRegistry, isBlockType, type BlockType } from "@/content/editor/blocks";
+import { insertAtBoundary, selectedBlock, selectedTable, deleteTableAt, moveBlock, deleteBlock, blockTitles } from "@/content/editor/block-operations";
+import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
+import { blockBoundaries } from "./block-boundaries";
+import { BlockMenu } from "./block-menu";
+import { IconButton } from "./icon-button";
+import { DeleteBlockDialog } from "./delete-block-dialog";
 import { insertBlock, insertBlocks } from "@/content/editor/commands";
 import type { ArticleJSON } from "@/content/editor/document";
 import { importMarkdown, unsupportedPaste, normalizePastedHTML } from "@/content/editor/import";
 import { BlockView } from "./block-view";
 import { LinkDialog, type LinkSelection } from "./link-dialog";
 
-const blockIcons = { informationBlock: Info, diagramBlock: Workflow, mathBlock: Sigma, interactiveBlock: Bot };
+const shortcuts: Record<string, string> = {
+  "Жирный": "Ctrl/⌘ + B", "Курсив": "Ctrl/⌘ + I", "Подчеркнуть": "Ctrl/⌘ + U", "Зачеркнуть": "Ctrl/⌘ + Shift + S",
+  "Список": "Ctrl/⌘ + Shift + 8", "Нумерация": "Ctrl/⌘ + Shift + 7", "Цитата": "Ctrl/⌘ + Shift + B",
+  "Код в строке": "Ctrl/⌘ + E", "Блок кода": "Ctrl/⌘ + Alt + C", "Ссылка": "Ctrl/⌘ + K",
+  "Отменить": "Ctrl/⌘ + Z", "Повторить": "Ctrl/⌘ + Shift + Z",
+};
 
 export function ArticleEditor({ document, onChange }: { document: ArticleJSON; onChange: (value: ArticleJSON) => void }) {
   const [message, setMessage] = useState("");
   const [markdown, setMarkdown] = useState("");
   const [link, setLink] = useState<LinkSelection | null>(null);
   const [blockMenuOpen, setBlockMenuOpen] = useState(false);
+  const [insertion, setInsertion] = useState<{ doc: ProseMirrorNode; position: number; label: string } | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<{ doc: ProseMirrorNode; position: number; label: string; table?: boolean; selection: ReturnType<Selection["toJSON"]> } | null>(null);
+  const [deletedDoc, setDeletedDoc] = useState<ProseMirrorNode | null>(null);
+  const openInsertion = useCallback((doc: ProseMirrorNode, position: number, label: string) => {
+    setInsertion({ doc, position, label }); setBlockMenuOpen(true);
+    requestAnimationFrame(() => window.document.querySelector<HTMLElement>(".editor-add-menu summary")?.focus({ preventScroll: true }));
+  }, []);
   const extensions = useMemo(() => articleExtensions()
     .filter((extension) => extension.name !== "codeBlock" && !isBlockType(extension.name))
     .concat([
+      blockBoundaries(openInsertion),
       ArticleCodeBlock.extend({ addNodeView() { return ReactNodeViewRenderer(BlockView, { contentDOMElementTag: "code" }); } }),
       ...Object.keys(blockRegistry).map((type) => specialNode(type as BlockType)
         .extend({ addNodeView() { return ReactNodeViewRenderer(BlockView); } })),
-    ]), []);
+    ]), [openInsertion]);
 
   const editor = useEditor({
     immediatelyRender: false,
@@ -39,11 +58,19 @@ export function ArticleEditor({ document, onChange }: { document: ArticleJSON; o
     content: document,
     enableContentCheck: true,
     onContentError: () => setMessage("Документ несовместим с редактором. Сохраните исходные данные перед дальнейшей работой."),
-    onUpdate: ({ editor }) => onChange(editor.getJSON() as ArticleJSON),
+    onUpdate: ({ editor }) => { setDeletedDoc(null); onChange(editor.getJSON() as ArticleJSON); },
     editorProps: {
       transformPastedHTML: normalizePastedHTML,
       attributes: { class: "tiptap-document", "aria-label": "Основной контент", role: "textbox", "aria-multiline": "true" },
-      handleKeyDown(_view, event) {
+      handleKeyDown(view, event) {
+        if (["Backspace", "Delete"].includes(event.key) && view.state.selection instanceof NodeSelection) {
+          const block = selectedBlock(view.state);
+          if (block) {
+            event.preventDefault();
+            setPendingDelete({ doc: view.state.doc, position: block.position, label: blockTitles[block.node.type.name] ?? "Блок", selection: view.state.selection.toJSON() });
+            return true;
+          }
+        }
         if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
           event.preventDefault();
           openLink();
@@ -98,13 +125,27 @@ export function ArticleEditor({ document, onChange }: { document: ArticleJSON; o
 
   function addBlock(type: string, attrs?: Record<string, unknown>) {
     if (!editor) return;
-    editor.chain().focus().command(({ tr, dispatch }) =>
-      dispatch ? insertBlock(tr, tr.doc.type.schema.nodes[type].createAndFill(attrs)!) : true).run();
-    setBlockMenuOpen(false);
+    if (insertion && insertion.doc !== editor.state.doc) {
+      setMessage("Документ изменился. Выберите позицию вставки ещё раз."); setBlockMenuOpen(false); setInsertion(null); return;
+    }
+    editor.chain().focus().command(({ tr, dispatch }) => {
+      if (!dispatch) return true;
+      const node = tr.doc.type.schema.nodes[type].createAndFill(attrs)!;
+      return insertion ? insertAtBoundary(tr, insertion.position, node) : insertBlock(tr, node);
+    }).run();
+    setBlockMenuOpen(false); setInsertion(null);
   }
 
   if (!editor) return <p>Загрузка редактора…</p>;
 
+  const currentBlock = selectedBlock(editor.state);
+  const currentTable = selectedTable(editor.state);
+  const blockCount = editor.state.doc.childCount;
+  const currentTitle = currentBlock ? blockTitles[currentBlock.node.type.name] ?? "Блок" : "Выберите один блок";
+  function restoreDeleteSelection() {
+    if (pendingDelete?.doc === editor!.state.doc) editor!.view.dispatch(editor!.state.tr.setSelection(Selection.fromJSON(editor!.state.doc, pendingDelete.selection)));
+    setPendingDelete(null); editor!.view.focus();
+  }
   let hasSpecialSelection = false;
   editor.state.doc.nodesBetween(editor.state.selection.from, editor.state.selection.to, (node) => {
     if (isBlockType(node.type.name)) hasSpecialSelection = true;
@@ -112,11 +153,8 @@ export function ArticleEditor({ document, onChange }: { document: ArticleJSON; o
   const canFormat = editor.state.selection instanceof TextSelection && !hasSpecialSelection && !editor.isActive("codeBlock");
 
   function tool(label: string, Icon: LucideIcon, command: () => void, options: { active?: boolean; disabled?: boolean } = {}) {
-    return <button key={label} type="button" aria-label={label} title={label}
-      aria-pressed={options.active} disabled={options.disabled}
-      onMouseDown={(event) => event.preventDefault()} onClick={command}>
-      <Icon size={18} strokeWidth={1.7} aria-hidden="true" />
-    </button>;
+    return <IconButton key={label} label={label} shortcut={shortcuts[label]} icon={Icon}
+      aria-pressed={options.active} disabled={options.disabled} onClick={command} />;
   }
 
   return <section className="advanced-editor" aria-label="Визуальный редактор">
@@ -139,7 +177,7 @@ export function ArticleEditor({ document, onChange }: { document: ArticleJSON; o
         {tool("Нумерация", ListOrdered, () => { editor.chain().focus().toggleOrderedList().run(); }, { active: editor.isActive("orderedList"), disabled: !canFormat })}
         {tool("Цитата", Quote, () => { editor.chain().focus().toggleBlockquote().run(); }, { active: editor.isActive("blockquote"), disabled: !canFormat })}
         {tool("Разделитель", Minus, () => addBlock("horizontalRule"))}
-        {tool("Inline code", Code, () => { editor.chain().focus().toggleCode().run(); }, { active: editor.isActive("code"), disabled: !canFormat })}
+        {tool("Код в строке", Code, () => { editor.chain().focus().toggleCode().run(); }, { active: editor.isActive("code"), disabled: !canFormat })}
         {tool("Блок кода", CodeXml, () => { editor.chain().focus().toggleCodeBlock().run(); })}
         {tool("Ссылка", Link2, openLink, { active: editor.isActive("link") })}
         {tool("Таблица", Table2, addTable)}
@@ -151,22 +189,43 @@ export function ArticleEditor({ document, onChange }: { document: ArticleJSON; o
         {tool("Добавить столбец", Columns3, () => { editor.chain().focus().addColumnAfter().run(); })}
         {tool("Удалить строку", Rows3, () => { editor.chain().focus().deleteRow().run(); })}
         {tool("Удалить столбец", Columns3, () => { editor.chain().focus().deleteColumn().run(); })}
-        {tool("Удалить таблицу", Trash2, () => { editor.chain().focus().deleteTable().run(); })}
+        {tool("Удалить таблицу", Trash2, () => { if (currentTable) setPendingDelete({ doc: editor.state.doc, position: currentTable.position, label: "Таблица", table: true, selection: editor.state.selection.toJSON() }); }, { disabled: !currentTable })}
       </div>}
-      <details open={blockMenuOpen} onToggle={(event) => setBlockMenuOpen(event.currentTarget.open)} className="editor-add-menu">
-        <summary><Plus size={18} aria-hidden="true" />Добавить блок</summary>
-        <div>
-          {Object.entries(blockRegistry).map(([type, definition]) => {
-            const Icon = blockIcons[type as BlockType];
-            return <button key={type} type="button" onMouseDown={(event) => event.preventDefault()}
-              onClick={() => addBlock(type, definition.defaults)}>
-              <Icon size={18} aria-hidden="true" />{definition.title}
-            </button>;
-          })}
-        </div>
-      </details>
+      <div className="editor-block-actions" role="toolbar" aria-label="Управление блоком">
+        <span className="editor-current-block">{currentBlock ? `${currentBlock.index + 1}/${blockCount} · ${currentTitle}` : currentTitle}</span>
+        {tool("Переместить выше", ArrowUp, () => { if (currentBlock) editor.chain().focus().command(({ tr }) => moveBlock(tr, currentBlock.position, -1)).run(); }, { disabled: !currentBlock || currentBlock.index === 0 })}
+        {tool("Переместить ниже", ArrowDown, () => { if (currentBlock) editor.chain().focus().command(({ tr }) => moveBlock(tr, currentBlock.position, 1)).run(); }, { disabled: !currentBlock || currentBlock.index === blockCount - 1 })}
+        {tool("Добавить блок до текущего", ArrowUpFromLine, () => { if (currentBlock) openInsertion(editor.state.doc, currentBlock.position, `Вставка перед блоком ${currentBlock.index + 1} · ${currentTitle}`); }, { disabled: !currentBlock })}
+        {tool("Добавить блок после текущего", ArrowDownFromLine, () => { if (currentBlock) openInsertion(editor.state.doc, currentBlock.position + currentBlock.node.nodeSize, `Вставка после блока ${currentBlock.index + 1} · ${currentTitle}`); }, { disabled: !currentBlock })}
+        {tool("Удалить выбранный блок", Trash2, () => { if (currentBlock) setPendingDelete({ doc: editor.state.doc, position: currentBlock.position, label: currentTitle, selection: editor.state.selection.toJSON() }); }, { disabled: !currentBlock })}
+      </div>
+      {editor.isActive("link") && <div className="editor-link-actions" aria-label="Действия со ссылкой">
+        <span>Ссылка · {editor.getAttributes("link").href}</span>
+        {tool("Редактировать ссылку", Link2, openLink)}
+        {tool("Удалить ссылку", Trash2, () => { editor.chain().focus().extendMarkRange("link").unsetLink().run(); })}
+      </div>}
+      <BlockMenu open={blockMenuOpen} onOpen={value => { setBlockMenuOpen(value); if (!value) setInsertion(null); }}
+        position={insertion?.label ?? (currentBlock && !(editor.state.selection instanceof TextSelection) ? `Вставка после блока ${currentBlock.index + 1}` : "Вставка в позицию курсора")}
+        onPosition={edge => openInsertion(editor.state.doc, edge === "start" ? 0 : editor.state.doc.content.size, edge === "start" ? "Вставка в начало документа" : "Вставка в конец документа")}
+        onChoose={addBlock} />
     </div>
     <EditorContent editor={editor} />
+    {pendingDelete && <DeleteBlockDialog title={pendingDelete.label} onCancel={restoreDeleteSelection} onConfirm={() => {
+      if (pendingDelete.doc !== editor.state.doc) {
+        setMessage("Документ изменился. Выберите блок заново."); setPendingDelete(null); return;
+      }
+      const removed = editor.chain().focus().command(({ tr }) => pendingDelete.table
+        ? deleteTableAt(tr, pendingDelete.position) : deleteBlock(tr, pendingDelete.position)).run();
+      if (removed) setDeletedDoc(editor.state.doc);
+      else setMessage("Не удалось удалить выбранный узел. Выберите его заново.");
+      setPendingDelete(null);
+    }} />}
+    {deletedDoc && <div className="editor-delete-notice" role="status">Блок удалён.
+      <button type="button" className="button button-outline" onClick={() => {
+        if (editor.state.doc === deletedDoc) editor.chain().focus().undo().run();
+        setDeletedDoc(null);
+      }}><Undo2 size={16} aria-hidden="true" />Отменить удаление</button>
+    </div>}
     {link && <LinkDialog editor={editor} initial={link} onClose={() => setLink(null)} />}
     {message && <p className="cms-message cms-warning" role="alert">{message}</p>}
     <details className="editor-markdown"><summary>Импорт Markdown</summary>

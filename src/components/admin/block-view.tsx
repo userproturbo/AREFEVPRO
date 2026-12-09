@@ -1,11 +1,12 @@
 "use client";
 
 import { NodeViewContent, NodeViewWrapper, type NodeViewProps } from "@tiptap/react";
-import { Settings2, Trash2 } from "lucide-react";
+import { Settings2, SquareMousePointer } from "lucide-react";
 import { blockRegistry, informationKinds, isBlockType, languages } from "@/content/editor/blocks";
+import { IconButton } from "./icon-button";
 import { SpecialBlock } from "@/components/blocks/special";
 
-export function BlockView({ node, editor, getPos, updateAttributes, deleteNode }: NodeViewProps) {
+export function BlockView({ node, editor, getPos, updateAttributes }: NodeViewProps) {
   const type = node.type.name;
   const title = isBlockType(type) ? blockRegistry[type].title : "Программный код";
 
@@ -18,9 +19,9 @@ export function BlockView({ node, editor, getPos, updateAttributes, deleteNode }
     <div contentEditable={false} onPointerDown={(event) => event.stopPropagation()}>
       <header className="editor-block-header">
         <strong>{title}</strong>
-        <button type="button" className="cms-icon" onClick={deleteNode} aria-label={`Удалить блок «${title}»`} title="Удалить блок">
-          <Trash2 size={17} aria-hidden="true" />
-        </button>
+        <IconButton className="cms-icon" label={`Выбрать блок «${title}»`} icon={SquareMousePointer} onClick={() => {
+          selectBlock(); editor.view.focus();
+        }} />
       </header>
       <details className="editor-block-settings">
         <summary><Settings2 size={16} aria-hidden="true" />Настройки блока</summary>
