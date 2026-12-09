@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ArticleBody } from "@/components/article-body";
 import { BookmarkButton } from "@/components/bookmark-button";
 import { Breadcrumb } from "@/components/breadcrumb";
 import { CategoryBadge, FutureEngagement, PostDate } from "@/components/post-cards";
@@ -54,16 +55,7 @@ export default async function PostPage({ params }: PageProps) {
         <div className="article-image frame">
           <Image src={post.cover.src} alt={post.cover.alt} fill preload />
         </div>
-        <div className="article-body">
-          {post.body.map(({ title, blocks }, sectionIndex) => (
-            <section key={sectionIndex}>
-              {title && <h2>{title}</h2>}
-              {blocks.map((block, index) => block.type === "paragraph"
-                ? <p key={index}>{block.text}</p>
-                : <ul key={index}>{block.items.map((item, itemIndex) => <li key={itemIndex}>{item}</li>)}</ul>)}
-            </section>
-          ))}
-        </div>
+        <ArticleBody body={post.body} />
       </article>
       <section className="comments-panel frame" aria-labelledby="comment-title">
         <MessageSquare size={25} aria-hidden="true" />

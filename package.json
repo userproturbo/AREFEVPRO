@@ -1,6 +1,6 @@
 {
   "name": "arefevpro",
-  "version": "0.1.0-b",
+  "version": "0.1.0-c",
   "private": true,
   "type": "module",
   "engines": { "node": "^22.13 || >=24.0" },
