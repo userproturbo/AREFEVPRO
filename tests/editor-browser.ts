@@ -68,8 +68,8 @@ export async function checkEditorInBrowser({ base, cookie, database }: {
     assert.equal(originalCode.attrs?.language, "cpp");
 
     for (const [type, name] of [
-      ["mathBlock", "Формула"], ["informationBlock", "Информация"],
-      ["diagramBlock", "Диаграмма"], ["interactiveBlock", "Балансирующий робот"],
+      ["mathBlock", "Математическая формула"], ["informationBlock", "Информационная карточка"],
+      ["diagramBlock", "Диаграмма"], ["interactiveBlock", "Интерактивная демонстрация робота"],
     ]) {
       await selectNode(page, "codeBlock");
       await addBlock(page, name);
@@ -202,12 +202,21 @@ export async function checkEditorInBrowser({ base, cookie, database }: {
       }).slice(0, 25).map((element) => ({ tag: element.tagName, class: element.className, width: element.getBoundingClientRect().width })));
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "Overflow at " + width + " " + JSON.stringify(overflow));
       const box = await page.locator(".dashboard-body").boundingBox();
-      assert.ok(box && Math.abs(box.x + box.width / 2 - width / 2) <= 2, "Editor shifted at " + width);
+      assert.ok(box);
       if (width >= 1024) {
-        await page.locator(".cms-navigation > summary").click();
-        const open = await page.locator(".dashboard-body").boundingBox();
-        assert.equal(open?.width, box.width);
-        await page.locator(".cms-navigation > summary").click();
+        const sidebar = await page.locator(".admin-sidebar").boundingBox();
+        assert.ok(sidebar && sidebar.x + sidebar.width < box.x, "Desktop navigation stays left of editor");
+        await page.getByRole("button", { name: "Свернуть меню", exact: true }).click();
+        await page.getByRole("button", { name: "Развернуть меню", exact: true }).waitFor();
+        const collapsed = await page.locator(".dashboard-body").boundingBox();
+        assert.ok(collapsed && collapsed.width > box.width, "Collapsing navigation releases editor width");
+        await page.reload();
+        await page.getByRole("button", { name: "Развернуть меню", exact: true }).click();
+      } else {
+        assert.ok(Math.abs(box.x + box.width / 2 - width / 2) <= 2, "Mobile editor centered at " + width);
+        await page.locator(".cms-mobile-navigation > summary").click();
+        assert.ok(await page.locator(".cms-mobile-navigation").getByRole("link", { name: "Публикации", exact: true }).isVisible());
+        await page.locator(".cms-mobile-navigation > summary").click();
       }
       await page.locator(".editor-tools").evaluate((element) => window.scrollTo(0, window.scrollY + element.getBoundingClientRect().top + 80));
       const toolbar = await page.locator(".editor-tools").boundingBox();

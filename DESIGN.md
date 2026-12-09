@@ -23,3 +23,8 @@
 - **ai-cover.webp.** Use case: product-mockup. Wide 16:9 publication cover art, standalone editorial close-up rendering of a square dark ceramic compute chip with burnished gray rim mounted on a matte graphite circuit board, intricate circuit traces fading into darkness, a few vivid safety orange illuminated paths including a glowing orange square outline on the chip. Precise industrial design, black studio mood, instrument-like crossed projections, sharp main subject in upper two-thirds, lower quarter stays dark for overlaid copy. No lettering, watermarks or UI.
 
 </details>
+
+
+## Административный редактор v0.1.0-e
+
+От 1024 px используется левая закреплённая панель шириной 220 px; свёрнутое состояние оставляет функциональную полосу 64 px. На меньших экранах навигация раскрывается над формой. Панель инструментов прокручивается по горизонтали; контекстные действия переносятся. Значки Lucide, подсказки и меню сохраняют графитово-оранжевые токены. Ссылки сильнее выделены только внутри редактора. Публичная главная и её центрирование в этом этапе не меняются.

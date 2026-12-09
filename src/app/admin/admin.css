@@ -112,7 +112,7 @@
 .editor-special .cms-icon { float: right; }
 .cms .editor-special input[type="checkbox"] { width: 20px; min-height: 20px; height: 20px; accent-color: var(--color-signal); }
 
-/* The administration uses one centred column, including when navigation is collapsed. */
+/* Compact navigation below the desktop breakpoint. */
 .cms { max-width: 1180px; margin-inline: auto; }
 .cms .admin-layout { grid-template-columns: minmax(0, 1fr); grid-template-areas: "sidebar" "body"; }
 .cms .admin-sidebar { padding: 10px 16px; }
@@ -154,3 +154,54 @@
 .cms .advanced-editor { grid-template-columns: minmax(0, 1fr); }
 .cms .editor-tools { min-width: 0; width: 100%; max-width: 100%; }
 .cms .editor-toolbar { min-width: 0; }
+
+/* v0.1.0-e: navigation and document controls are scoped to the administration. */
+.cms { max-width: 1540px; }
+.cms .cms-desktop-navigation { display: none; }
+.cms .cms-mobile-navigation { display: block; }
+.cms .admin-sidebar nav a { gap: 10px; }
+.cms .admin-sidebar nav a svg { flex: none; }
+.cms .dashboard-body { width: 100%; max-width: none; }
+.cms .cms-nav-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 800; }
+.cms .cms-nav-heading button, .cms .editor-block-header button,
+.cms .editor-block-actions > button, .cms .editor-link-actions > button {
+  display: inline-grid; place-items: center; flex: none; width: 40px; min-height: 42px;
+  padding: 6px; border: 1px solid var(--edge);
+}
+.cms button:disabled { opacity: .4; cursor: not-allowed; }
+.cms .editor-block-actions, .cms .editor-link-actions { display: flex; align-items: center; gap: 4px; padding: 6px 8px; border-top: 1px solid var(--line); min-width: 0; flex-wrap: wrap; }
+.cms .editor-current-block { flex: 1 1 150px; min-width: 0; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.cms .editor-link-actions > span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 12px; color: var(--color-signal); }
+.cms .tiptap-document a { background: #ff811f12; text-decoration-thickness: 2px; text-underline-offset: 4px; border-radius: 2px; }
+.cms .tiptap-document a:hover { outline: 1px solid var(--color-signal); }
+.cms .editor-add-menu > div { width: min(390px, calc(100vw - 80px)); max-height: min(65dvh, 550px); overflow-y: auto; }
+.cms .editor-add-menu button span { display: grid; gap: 3px; }
+.cms .editor-add-menu button strong { font-size: 14px; }
+.cms .editor-add-menu button small { font-size: 12px; font-weight: 400; line-height: 1.4; color: var(--muted); }
+.cms .editor-insert-position { font-size: 12px; color: var(--color-signal); padding: 8px; }
+.cms .editor-insert-edges { display: flex; border-bottom: 1px solid var(--line); padding-bottom: 4px; }
+.cms .editor-insert-edges button { font-size: 11px; flex: 1; }
+.cms .editor-block-gap { position: relative; display: flex; align-items: center; justify-content: center; height: 28px; margin-block: 4px; user-select: none; }
+.cms .editor-block-gap::before { content: ""; position: absolute; inset: 50% 0 auto; border-top: 1px dashed var(--edge); opacity: .4; }
+.cms .editor-block-gap button { position: relative; display: grid; place-items: center; width: 44px; height: 28px; border: 1px solid var(--edge); border-radius: 4px; background: var(--color-surface); color: var(--muted); }
+.cms .editor-block-gap button:hover, .cms .editor-block-gap button:focus-visible { color: var(--color-signal); border-color: var(--color-signal); }
+.cms .editor-delete-notice { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px; border: 1px solid var(--color-signal); }
+.cms-tooltip { position: fixed; z-index: 1000; transform: translateX(-50%); width: max-content; max-width: min(250px, calc(100vw - 24px)); display: grid; gap: 3px; padding: 8px 11px; border: 1px solid var(--edge); background: var(--color-surface); color: var(--color-ink); font-size: 12px; box-shadow: 0 5px 16px #0008; pointer-events: none; }
+.cms-tooltip kbd { color: var(--color-signal); font-family: inherit; font-size: 11px; }
+.editor-link-dialog > p { margin-block: 16px; }
+@media (min-width: 1024px) {
+  .cms .admin-layout { grid-template-columns: 220px minmax(0, 1fr); grid-template-areas: "sidebar body"; gap: 24px; }
+  .cms .admin-layout:has(.admin-sidebar[data-collapsed="true"]) { grid-template-columns: 64px minmax(0, 1fr); }
+  .cms .admin-sidebar { position: sticky; top: 8px; padding: 12px; max-height: calc(100dvh - 16px); overflow-y: auto; }
+  .cms .cms-desktop-navigation { display: block; }
+  .cms .cms-mobile-navigation { display: none; }
+  .cms .cms-desktop-navigation nav { display: grid; padding-top: 10px; }
+  .cms .admin-sidebar[data-collapsed="true"] { padding: 8px; }
+  .cms .admin-sidebar[data-collapsed="true"] .cms-nav-heading > span,
+  .cms .admin-sidebar[data-collapsed="true"] nav a span { display: none; }
+  .cms .admin-sidebar[data-collapsed="true"] nav a { justify-content: center; padding-inline: 5px; }
+}
+
+.cms .editor-gap-tooltip { position: absolute; z-index: 2; bottom: calc(100% + 4px); left: 50%; transform: translateX(-50%); width: max-content; max-width: 220px; padding: 6px 9px; border: 1px solid var(--edge); background: var(--color-surface); color: var(--color-ink); font-size: 12px; pointer-events: none; }
+.cms .editor-gap-tooltip[hidden] { display: none; }
+@media (max-width: 600px) { .cms .editor-current-block { flex-basis: 100%; } }
