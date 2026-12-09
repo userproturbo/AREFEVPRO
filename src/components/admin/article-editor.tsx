@@ -13,7 +13,7 @@ import { articleExtensions, specialNode, ArticleCodeBlock } from "@/content/edit
 import { blockRegistry, isBlockType, type BlockType } from "@/content/editor/blocks";
 import { insertBlock, insertBlocks } from "@/content/editor/commands";
 import type { ArticleJSON } from "@/content/editor/document";
-import { importMarkdown, unsupportedPaste } from "@/content/editor/import";
+import { importMarkdown, unsupportedPaste, normalizePastedHTML } from "@/content/editor/import";
 import { BlockView } from "./block-view";
 import { LinkDialog, type LinkSelection } from "./link-dialog";
 
@@ -41,6 +41,7 @@ export function ArticleEditor({ document, onChange }: { document: ArticleJSON; o
     onContentError: () => setMessage("Документ несовместим с редактором. Сохраните исходные данные перед дальнейшей работой."),
     onUpdate: ({ editor }) => onChange(editor.getJSON() as ArticleJSON),
     editorProps: {
+      transformPastedHTML: normalizePastedHTML,
       attributes: { class: "tiptap-document", "aria-label": "Основной контент", role: "textbox", "aria-multiline": "true" },
       handleKeyDown(_view, event) {
         if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {

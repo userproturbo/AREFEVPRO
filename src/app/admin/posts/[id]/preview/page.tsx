@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { ArticleBody } from "@/components/article-body";
-import { toEditableDocument, validateArticleDocument } from "@/content/article-document";
+import { tryEditableDocument, validateArticleDocument } from "@/content/article-document";
 import { adminHeaders } from "@/server/cms/admin-page";
 import { getPostForPreview } from "@/server/cms/operations";
 
@@ -30,7 +30,7 @@ export default async function PreviewPage({ params }: PageProps<"/admin/posts/[i
         <div className="article-image frame">
           <Image src={post.coverSrc} alt={post.coverAlt} fill preload />
         </div>
-        {document.ok ? <ArticleBody body={document.body} document={toEditableDocument(post.contentVersion, post.content)} /> : (
+        {document.ok ? <ArticleBody body={document.body} document={tryEditableDocument(post.contentVersion, post.content)} /> : (
           <p className="cms-message cms-warning">Формат документа не поддерживается.</p>
         )}
       </article>

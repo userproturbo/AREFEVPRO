@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode } from "react";
+import { Fragment, type ReactNode, type CSSProperties } from "react";
 import type { JSONContent } from "@tiptap/core";
 import { codeToHtml } from "shiki";
 import { isBlockType, languages, safeLink } from "@/content/editor/blocks";
@@ -41,17 +41,32 @@ async function renderNode(node: JSONContent, key: number): Promise<ReactNode> {
     case "listItem": return <li key={key}>{children}</li>;
     case "blockquote": return <blockquote key={key}>{children}</blockquote>;
     case "horizontalRule": return <hr key={key} />;
-    case "table": return <div key={key} className="article-table"><table><tbody>{children}</tbody></table></div>;
+    case "table": {
+      // Match Tiptap's first-row column layout, including merged cells.
+      const widths = (node.content?.[0]?.content ?? []).flatMap((cell) =>
+        Array.from({ length: cell.attrs?.colspan ?? 1 }, (_, index) => cell.attrs?.colwidth?.[index] as number | undefined));
+      const total = widths.reduce<number>((sum, width) => sum + (width ?? 25), 0);
+      const style = widths.length && widths.every(Boolean) ? { width: total } : { minWidth: total };
+      return <div key={key} className="article-table"><table style={style}>
+        <colgroup>{widths.map((width, index) => <col key={index} style={width ? { width } : { minWidth: 25 }} />)}</colgroup>
+        <tbody>{children}</tbody></table></div>;
+    }
     case "tableRow": return <tr key={key}>{children}</tr>;
-    case "tableCell": return <td key={key} colSpan={node.attrs?.colspan} rowSpan={node.attrs?.rowspan}>{children}</td>;
-    case "tableHeader": return <th key={key} colSpan={node.attrs?.colspan} rowSpan={node.attrs?.rowspan}>{children}</th>;
+    case "tableCell": return <td key={key} colSpan={node.attrs?.colspan} rowSpan={node.attrs?.rowspan} style={{ textAlign: node.attrs?.align as CSSProperties["textAlign"] }}>{children}</td>;
+    case "tableHeader": return <th key={key} colSpan={node.attrs?.colspan} rowSpan={node.attrs?.rowspan} style={{ textAlign: node.attrs?.align as CSSProperties["textAlign"] }}>{children}</th>;
     case "codeBlock": {
       const source = (node.content ?? []).map((part) => part.text ?? "").join("");
       const language = languages.includes(node.attrs?.language) ? node.attrs?.language : "text";
-      const html = await codeToHtml(source, { lang: language || "text", theme: "github-dark" });
+      let rendered: ReactNode;
+      try {
+        const html = await codeToHtml(source, { lang: language || "text", theme: "github-dark" });
+        rendered = <div dangerouslySetInnerHTML={{ __html: html }} />;
+      } catch {
+        rendered = <pre><code>{source}</code></pre>;
+      }
       return <figure key={key} className="code-block" data-lines={node.attrs?.lineNumbers !== false}>
         <figcaption><span>{node.attrs?.filename || language || "Код"}</span><CopyCode source={source} /></figcaption>
-        <div dangerouslySetInnerHTML={{ __html: html }} />
+        {rendered}
       </figure>;
     }
     default: return <p key={key}>Неподдерживаемый блок.</p>;

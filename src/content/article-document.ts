@@ -123,7 +123,6 @@ export function validateArticleDocument(version: unknown, value: unknown): Artic
   if (version !== articleContentVersion) return { ok: false, issue: "unsupported_version" };
   try {
     const body = readDocument(value);
-    try { readAdvancedDocument(value); } catch { return { ok: false, issue: "invalid_structure" }; }
     return { ok: true, body };
   } catch (error) {
     if (!(error instanceof ArticleDocumentError)) throw error;
@@ -138,9 +137,21 @@ export function fromArticleDocument(version: number, value: unknown): ArticleBod
 }
 
 
-// Version 1 already uses compatible node names. Validate before copying.
+// Copy legacy input; normalise only the empty-list shape accepted by v1.
 export function toEditableDocument(version: number, value: unknown): ArticleJSON {
   const validated = validateArticleDocument(version, value);
   if (!validated.ok) throw new Error("Unsupported or damaged article document");
-  return readAdvancedDocument(value);
+  if (version !== 1) return readAdvancedDocument(value);
+  const copy = structuredClone(value) as ArticleJSON;
+  for (const node of copy.content) {
+    if (node.type === "bulletList" && !node.content?.length) {
+      node.content = [{ type: "listItem", content: [{ type: "paragraph", content: [] }] }];
+    }
+  }
+  return readAdvancedDocument(copy);
+}
+
+/** Legacy records can remain readable even when lossless editing is unavailable. */
+export function tryEditableDocument(version: number, value: unknown): ArticleJSON | undefined {
+  try { return toEditableDocument(version, value); } catch { return undefined; }
 }

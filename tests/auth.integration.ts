@@ -537,8 +537,34 @@ test("advanced document autosave upgrades a private draft atomically and refuses
   assert.match(await (await page("/search?q=searchable")).text(), /Advanced fixture/);
 });
 
-test("browser regression preserves mixed blocks, links, Markdown, undo/redo and autosave", { timeout: 180_000 }, async () => {
-  const { checkEditorInBrowser } = await import("./editor-browser");
+test("legacy documents render and preview safely while incompatible metadata cannot be edited", async () => {
+  const cookie = sessionCookie(await signIn(fixtures.OWNER.email));
+  const section = await database.section.findFirstOrThrow({ where: { visibility: "PUBLIC" } });
+  for (const incompatible of [false, true]) {
+    const content = { type: "doc", content: [
+      { type: "paragraph", ...(incompatible ? { attrs: { legacyMetadata: "keep" } } : {}), content: [{ type: "text", text: "Safe legacy article fixture" }] },
+      { type: "bulletList", content: [] },
+    ] };
+    const stored = await database.publication.create({ data: {
+      title: "Legacy edge fixture", slug: "legacy-edge-" + incompatible, summary: "Legacy", sectionId: section.id,
+      coverSrc: "/art/robot-cover.webp", coverAlt: "Fixture robot", contentVersion: 1, content,
+      status: "PUBLISHED", visibility: "PUBLIC", publishedAt: new Date("2020-01-01"),
+    } });
+    const publicPage = await page("/posts/" + stored.slug);
+    assert.equal(publicPage.status, 200);
+    assert.match(await publicPage.text(), /Safe legacy article fixture/);
+    const preview = await page(`/admin/posts/${stored.id}/preview`, cookie);
+    assert.equal(preview.status, 200);
+    assert.match(await preview.text(), /Safe legacy article fixture/);
+    const edit = await page(`/admin/posts/${stored.id}`, cookie);
+    assert.equal(edit.status, 200);
+    const html = await edit.text();
+    assert.equal(html.includes("Редактирование недоступно"), incompatible);
+    assert.deepEqual(await database.publication.findUniqueOrThrow({ where: { id: stored.id } }), stored);
+  }
+});
+
+async function runBrowserCheck(check: typeof import("./editor-browser").checkEditorInBrowser) {
   const reservation = createServer().listen(0, "127.0.0.1");
   await once(reservation, "listening");
   const address = reservation.address();
@@ -566,7 +592,7 @@ test("browser regression preserves mixed blocks, links, Markdown, undo/redo and 
     assert.equal(login.status, 200);
     const cookie = login.headers.getSetCookie().find((value) => value.startsWith("arefevpro.session_token="))?.split(";")[0];
     assert.ok(cookie);
-    await checkEditorInBrowser({ base: browserBase, cookie, database });
+    await check({ base: browserBase, cookie, database });
   } finally {
     if (browserApp.exitCode === null && browserApp.signalCode === null) {
       const exited = once(browserApp, "exit");
@@ -574,4 +600,12 @@ test("browser regression preserves mixed blocks, links, Markdown, undo/redo and 
       await exited;
     }
   }
+}
+
+test("browser regression preserves mixed blocks, links, Markdown, undo/redo and autosave", { timeout: 180_000 }, async () => {
+  await runBrowserCheck((await import("./editor-browser")).checkEditorInBrowser);
+});
+
+test("review regressions preserve delayed document and metadata autosaves", { timeout: 180_000 }, async () => {
+  await runBrowserCheck((await import("./review-browser")).checkReviewInBrowser);
 });

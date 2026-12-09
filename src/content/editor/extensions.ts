@@ -36,7 +36,7 @@ export function articleExtensions(): Extensions {
   return [
     StarterKit.configure({
       codeBlock: false, heading: { levels: [1, 2, 3, 4, 5, 6] },
-      link: { openOnClick: false, autolink: false, isAllowedUri: (url) => safeLink(url) },
+      link: { openOnClick: false, autolink: false, HTMLAttributes: { target: null }, isAllowedUri: (url) => safeLink(url) },
     }),
     ArticleCodeBlock,
     TableKit.configure({ table: { resizable: false } }),

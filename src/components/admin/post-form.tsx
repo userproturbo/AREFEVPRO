@@ -32,9 +32,14 @@ export function PostForm({ post, sections, result }: { post?: Post; sections: Se
   const element = useRef<HTMLFormElement>(null);
   const revision = useRef(post?.revision ?? 0);
   const serial = useRef(0);
+  const [changeTick, setChangeTick] = useState(0);
   const [autosave, setAutosave] = useState("");
+  const [autosaveInFlight, setAutosaveInFlight] = useState(false);
+  const [retryAutosave, setRetryAutosave] = useState(false);
   const autosaving = useRef(false);
   const autosaveStopped = useRef(false);
+  const autosaveTimer = useRef<number | undefined>(undefined);
+  const manualSaving = useRef(false);
   const [visibility, setVisibility] = useState<keyof typeof postVisibility>(post?.visibility ?? "PRIVATE");
   const [sectionId, setSectionId] = useState(post?.sectionId ?? "");
   const published = post?.status === "PUBLISHED";
@@ -42,12 +47,14 @@ export function PostForm({ post, sections, result }: { post?: Post; sections: Se
   const sectionPublic = sections.find(({ id }) => id === sectionId)?.visibility === "PUBLIC";
 
   useEffect(() => {
-    if (!post || post.status !== "DRAFT" || post.visibility !== "PRIVATE" || !form.dirty || form.busy || autosaveStopped.current) return;
+    if (!post || post.status !== "DRAFT" || post.visibility !== "PRIVATE" || !form.dirty || form.busy || autosaveInFlight || autosaveStopped.current || manualSaving.current) return;
     const timer = window.setTimeout(async () => {
-      if (!element.current || autosaving.current || !element.current.reportValidity()) return;
+      if (!element.current || autosaving.current || manualSaving.current || !element.current.reportValidity()) return;
       const data = new FormData(element.current);
       const captured = serial.current;
       autosaving.current = true;
+      setAutosaveInFlight(true);
+      setRetryAutosave(false);
       setAutosave("Автосохранение…");
       try {
         const response = await fetch("/api/admin/content", {
@@ -58,28 +65,56 @@ export function PostForm({ post, sections, result }: { post?: Post; sections: Se
             ...Object.fromEntries(["title","slug","summary","coverSrc","coverAlt"].map((key) => [key, formString(data, key)])),
           }),
         });
-        const result = await response.json();
-        if (!response.ok) throw Error(result.error ?? "Автосохранение не подтверждено.");
+        const result = await response.json().catch(() => { throw new TypeError("Unconfirmed autosave response"); });
+        if (!response.ok) {
+          setRetryAutosave(response.status !== 409 && response.status !== 403);
+          throw Error(result.error ?? "Автосохранение не подтверждено.");
+        }
+        if (result.id !== post.id || !Number.isInteger(result.revision) || result.revision !== revision.current + 1) {
+          throw new TypeError("Unconfirmed autosave revision");
+        }
         revision.current = result.revision;
-        if (captured === serial.current) form.markSaved();
-        setAutosave("Черновик автоматически сохранён.");
+        if (captured === serial.current) {
+          form.markSaved();
+          setAutosave("Черновик автоматически сохранён.");
+        } else setAutosave("Есть более свежие изменения. Ожидается автосохранение.");
       } catch (error) {
         autosaveStopped.current = true;
-        setAutosave(error instanceof Error ? error.message : "Проверьте соединение и актуальную версию записи.");
-      } finally { autosaving.current = false; }
+        if (error instanceof TypeError) setRetryAutosave(true);
+        setAutosave(error instanceof TypeError
+          ? "Сервер не подтвердил автосохранение. Изменения остались в форме. Повторите сохранение; при конфликте откройте актуальную версию."
+          : error instanceof Error ? error.message : "Проверьте соединение и актуальную версию записи.");
+      } finally {
+        autosaving.current = false;
+        // A state transition explicitly schedules the latest snapshot after this request.
+        setAutosaveInFlight(false);
+      }
     }, 2500);
+    autosaveTimer.current = timer;
     return () => window.clearTimeout(timer);
-  }, [document, sectionId, form, post]);
+  }, [document, sectionId, form, post, changeTick, autosaveInFlight]);
+
+  function markChanged() {
+    serial.current++;
+    setChangeTick(tick => tick + 1);
+    form.markDirty();
+  }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (autosaving.current) return;
+    if (autosaving.current || manualSaving.current) return;
     let confirmPublicEdit = false;
     if (publicEdit) {
       confirmPublicEdit = window.confirm("Сохранить заголовок, описание, раздел, обложку, альтернативный текст и основной контент в опубликованной версии?");
       if (!confirmPublicEdit) return;
     }
     const data = new FormData(event.currentTarget);
+    // Cancel a queued autosave before the manual request takes ownership of the form.
+    window.clearTimeout(autosaveTimer.current);
+    autosaveStopped.current = true;
+    manualSaving.current = true;
+    setAutosave("");
+    setRetryAutosave(false);
     void form.send({
       action: post ? "update-post" : "create-post",
       id: post?.id,
@@ -94,7 +129,7 @@ export function PostForm({ post, sections, result }: { post?: Post; sections: Se
       content: document,
       visibility,
       confirmPublicEdit,
-    }, published ? "saved" : "draft");
+    }, published ? "saved" : "draft").finally(() => { manualSaving.current = false; });
   }
 
   function changePublication(action: "publish" | "unpublish") {
@@ -109,7 +144,7 @@ export function PostForm({ post, sections, result }: { post?: Post; sections: Se
   return (
     <>
       {sections.length === 0 && <p className="account-panel cms-message">Для создания черновика <Link className="cms-inline" href="/admin/sections/new" prefetch={false}>создайте тематический раздел</Link>.</p>}
-      <form className="account-panel cms-form" method="post" ref={element} onSubmit={submit} onChange={() => { serial.current++; form.markDirty(); }}>
+      <form className="account-panel cms-form" method="post" ref={element} onSubmit={submit} onChange={markChanged}>
         {!form.dirty && !form.error && <SaveConfirmation result={result} />}
         <fieldset disabled={form.busy}>
           {published && <p className="cms-message cms-warning">
@@ -147,12 +182,18 @@ export function PostForm({ post, sections, result }: { post?: Post; sections: Se
           </div>
           <ArticleEditor document={document} onChange={(next) => {
             setDocument(next);
-            serial.current++;
-            form.markDirty();
+            markChanged();
           }} />
-          {autosave && <p role="status">{autosave}</p>}
+          {autosave && <p role="status">{form.dirty && autosave === "Черновик автоматически сохранён."
+            ? "Есть несохранённые изменения. Ожидается автосохранение." : autosave}</p>}
+          {retryAutosave && <button type="button" className="button button-outline" disabled={autosaveInFlight} onClick={() => {
+            autosaveStopped.current = false;
+            setRetryAutosave(false);
+            setAutosave("Ожидается повторное автосохранение.");
+            setChangeTick(tick => tick + 1);
+          }}>Повторить автосохранение</button>}
           <div className="cms-actions">
-            <button type="submit" className="button button-primary" disabled={sections.length === 0 || autosave === "Автосохранение…"}>{form.busy ? "Сохраняем…" : published ? "Сохранить изменения" : "Сохранить черновик"}</button>
+            <button type="submit" className="button button-primary" disabled={sections.length === 0 || autosaveInFlight}>{form.busy ? "Сохраняем…" : published ? "Сохранить изменения" : "Сохранить черновик"}</button>
             <Link className="button button-outline" href="/admin/posts" prefetch={false}>К публикациям</Link>
           </div>
         </fieldset>

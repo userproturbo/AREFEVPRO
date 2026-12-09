@@ -1,6 +1,5 @@
 import { MarkdownManager } from "@tiptap/markdown";
 import { marked } from "marked";
-import { safeLink } from "./blocks";
 import { articleExtensions } from "./extensions";
 import { readAdvancedDocument, type ArticleJSON } from "./document";
 
@@ -34,14 +33,4 @@ export function importMarkdown(source: string): ArticleJSON {
   catch { throw Error("Документ содержит неподдерживаемые параметры или ссылки. Исходный текст сохранён в поле импорта."); }
 }
 
-export function unsupportedPaste(html: string): boolean {
-  const doc = new DOMParser().parseFromString(html, "text/html");
-  const supported = new Set(["P","DIV","SPAN","SECTION","ARTICLE","MAIN","HEADER","FOOTER","H1","H2","H3","H4","H5","H6","STRONG","B","EM","I","U","S","DEL","STRIKE","A","UL","OL","LI","BLOCKQUOTE","HR","BR","PRE","CODE","TABLE","THEAD","TBODY","TR","TH","TD"]);
-  return [...doc.body.querySelectorAll("*")].some((element) =>
-    !supported.has(element.tagName) || [...element.attributes].some(({ name }) => name.startsWith("on")) ||
-    (element.tagName === "A" && !safeLink(element.getAttribute("href"))) ||
-    (element.hasAttribute("style") && (element.getAttribute("style") ?? "").split(";").filter(Boolean).some((declaration) =>
-      !/^(font-weight|font-style|text-decoration(?:-line)?|white-space)\s*:/i.test(declaration.trim()))),
-
-  );
-}
+export { unsupportedPaste, normalizePastedHTML } from "./html-import";

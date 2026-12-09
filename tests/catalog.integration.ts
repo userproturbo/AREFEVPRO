@@ -195,3 +195,24 @@ test("search skips invalid public documents and direct reads return null without
       .sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b))),
   );
 });
+
+test("legacy empty lists and older attributes stay readable without rewriting stored content", async () => {
+  const section = await database.section.findUniqueOrThrow({ where: { slug: "travel" } });
+  for (const [suffix, content] of [
+    ["empty-list", { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Legacy preservation marker" }] }, { type: "bulletList", content: [] }] }],
+    ["metadata", { type: "doc", content: [{ type: "paragraph", attrs: { legacyMetadata: "retain" }, content: [{ type: "text", text: "Legacy preservation marker" }] }] }],
+  ] as const) {
+    const stored = await database.publication.create({ data: {
+      ...commonPost, sectionId: section.id, slug: "legacy-read-" + suffix,
+      content: JSON.parse(JSON.stringify(content)), contentVersion: 1,
+      status: "PUBLISHED", visibility: "PUBLIC", publishedAt: past,
+    } });
+    const post = await catalog.getPost(stored.slug);
+    assert.ok(post);
+    assert.match(JSON.stringify(post.body), /Legacy preservation marker/);
+    if (suffix === "metadata") assert.equal(post.document, undefined);
+    else assert.ok(post.document);
+    assert.deepEqual((await database.publication.findUniqueOrThrow({ where: { id: stored.id } })).content, content);
+  }
+  assert.equal((await catalog.searchPosts("Legacy preservation marker")).length, 2);
+});
