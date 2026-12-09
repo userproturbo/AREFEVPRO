@@ -55,7 +55,7 @@ export default async function PostPage({ params }: PageProps) {
         <div className="article-image frame">
           <Image src={post.cover.src} alt={post.cover.alt} fill preload />
         </div>
-        <ArticleBody body={post.body} />
+        <ArticleBody body={post.body} document={post.document} />
       </article>
       <section className="comments-panel frame" aria-labelledby="comment-title">
         <MessageSquare size={25} aria-hidden="true" />

@@ -1,4 +1,4 @@
-import { Plus } from "lucide-react";
+import { ChevronDown, Menu, Plus } from "lucide-react";
 import Link from "next/link";
 
 const navigation = [
@@ -32,6 +32,8 @@ export function AdminShell({ title, active, actions, children }: {
       </header>
       <div className="admin-layout">
         <aside className="account-panel admin-sidebar">
+          <details className="cms-navigation">
+            <summary><Menu size={18} aria-hidden="true" />Панель управления<ChevronDown size={16} aria-hidden="true" /></summary>
           <nav aria-label="Панель управления">
             {navigation.map(({ href, label }) => (
               <Link href={href} key={href} prefetch={false} aria-current={active === href ? "page" : undefined}>{label}</Link>
@@ -42,6 +44,7 @@ export function AdminShell({ title, active, actions, children }: {
             <h2>Запланированные разделы</h2>
             <ul>{plannedSections.map((section) => <li key={section}>{section}</li>)}</ul>
           </>}
+          </details>
         </aside>
         <div className="dashboard-body">{children}</div>
       </div>

@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { type FormEvent, useState } from "react";
-import { articleContentVersion } from "@/content/article-document";
+import { type FormEvent, useEffect, useRef, useState } from "react";
+import type { ArticleJSON } from "@/content/editor/document";
 import { cmsLimits, postStatus, postVisibility, sectionVisibility } from "@/content/cms-options";
-import { ArticleEditor, type EditableDocument, type EditorBlock } from "./article-editor";
+import { ArticleEditor } from "./article-editor";
 import { ArtworkField, FormFeedback, SaveConfirmation, SlugField } from "./form-fields";
 import { formString, useCmsForm } from "./form-state";
 
@@ -23,22 +23,57 @@ type Post = {
   coverSrc: string;
   coverAlt: string;
   contentVersion: number;
-  document: EditableDocument;
+  document: ArticleJSON;
 };
 
 export function PostForm({ post, sections, result }: { post?: Post; sections: Section[]; result?: string }) {
   const form = useCmsForm("/admin/posts");
-  const [blocks, setBlocks] = useState<EditorBlock[]>(() =>
-    (post?.document.content ?? [{ type: "paragraph" }]).map((node, key) => ({ node, key })),
-  );
+  const [document, setDocument] = useState<ArticleJSON>(post?.document ?? { type: "doc", content: [{ type: "paragraph" }] });
+  const element = useRef<HTMLFormElement>(null);
+  const revision = useRef(post?.revision ?? 0);
+  const serial = useRef(0);
+  const [autosave, setAutosave] = useState("");
+  const autosaving = useRef(false);
+  const autosaveStopped = useRef(false);
   const [visibility, setVisibility] = useState<keyof typeof postVisibility>(post?.visibility ?? "PRIVATE");
   const [sectionId, setSectionId] = useState(post?.sectionId ?? "");
   const published = post?.status === "PUBLISHED";
   const publicEdit = published && visibility === "PUBLIC";
   const sectionPublic = sections.find(({ id }) => id === sectionId)?.visibility === "PUBLIC";
 
+  useEffect(() => {
+    if (!post || post.status !== "DRAFT" || post.visibility !== "PRIVATE" || !form.dirty || form.busy || autosaveStopped.current) return;
+    const timer = window.setTimeout(async () => {
+      if (!element.current || autosaving.current || !element.current.reportValidity()) return;
+      const data = new FormData(element.current);
+      const captured = serial.current;
+      autosaving.current = true;
+      setAutosave("Автосохранение…");
+      try {
+        const response = await fetch("/api/admin/content", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "update-post", autosave: true, id: post.id, revision: revision.current,
+            contentVersion: 2, content: document, visibility: "PRIVATE", sectionId,
+            ...Object.fromEntries(["title","slug","summary","coverSrc","coverAlt"].map((key) => [key, formString(data, key)])),
+          }),
+        });
+        const result = await response.json();
+        if (!response.ok) throw Error(result.error ?? "Автосохранение не подтверждено.");
+        revision.current = result.revision;
+        if (captured === serial.current) form.markSaved();
+        setAutosave("Черновик автоматически сохранён.");
+      } catch (error) {
+        autosaveStopped.current = true;
+        setAutosave(error instanceof Error ? error.message : "Проверьте соединение и актуальную версию записи.");
+      } finally { autosaving.current = false; }
+    }, 2500);
+    return () => window.clearTimeout(timer);
+  }, [document, sectionId, form, post]);
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (autosaving.current) return;
     let confirmPublicEdit = false;
     if (publicEdit) {
       confirmPublicEdit = window.confirm("Сохранить заголовок, описание, раздел, обложку, альтернативный текст и основной контент в опубликованной версии?");
@@ -48,33 +83,33 @@ export function PostForm({ post, sections, result }: { post?: Post; sections: Se
     void form.send({
       action: post ? "update-post" : "create-post",
       id: post?.id,
-      revision: post?.revision,
-      contentVersion: post?.contentVersion ?? articleContentVersion,
+      revision: revision.current,
+      contentVersion: 2,
       title: formString(data, "title"),
       slug: formString(data, "slug"),
       summary: formString(data, "summary"),
       sectionId,
       coverSrc: formString(data, "coverSrc"),
       coverAlt: formString(data, "coverAlt"),
-      content: { ...post?.document, type: "doc", content: blocks.map(({ node }) => node) },
+      content: document,
       visibility,
       confirmPublicEdit,
     }, published ? "saved" : "draft");
   }
 
   function changePublication(action: "publish" | "unpublish") {
-    if (!post || form.dirty) return;
+    if (!post || form.dirty || autosaving.current) return;
     const message = action === "publish"
       ? "Опубликовать сохранённый материал с публичной видимостью и закрепить его адрес?"
       : "Снять материал с сайта и перевести его в приватный черновик?";
     if (!window.confirm(message)) return;
-    void form.send({ action, id: post.id, revision: post.revision, confirmed: true }, action === "publish" ? "published" : "unpublished");
+    void form.send({ action, id: post.id, revision: revision.current, confirmed: true }, action === "publish" ? "published" : "unpublished");
   }
 
   return (
     <>
       {sections.length === 0 && <p className="account-panel cms-message">Для создания черновика <Link className="cms-inline" href="/admin/sections/new" prefetch={false}>создайте тематический раздел</Link>.</p>}
-      <form className="account-panel cms-form" method="post" onSubmit={submit} onChange={form.markDirty}>
+      <form className="account-panel cms-form" method="post" ref={element} onSubmit={submit} onChange={() => { serial.current++; form.markDirty(); }}>
         {!form.dirty && !form.error && <SaveConfirmation result={result} />}
         <fieldset disabled={form.busy}>
           {published && <p className="cms-message cms-warning">
@@ -110,12 +145,14 @@ export function PostForm({ post, sections, result }: { post?: Post; sections: Se
               <small>Кратко опишите то, что видно на обложке. Текст нужен для публикации.</small>
             </label>
           </div>
-          <ArticleEditor blocks={blocks} onChange={(next) => {
-            setBlocks(next);
+          <ArticleEditor document={document} onChange={(next) => {
+            setDocument(next);
+            serial.current++;
             form.markDirty();
           }} />
+          {autosave && <p role="status">{autosave}</p>}
           <div className="cms-actions">
-            <button type="submit" className="button button-primary" disabled={sections.length === 0}>{form.busy ? "Сохраняем…" : published ? "Сохранить изменения" : "Сохранить черновик"}</button>
+            <button type="submit" className="button button-primary" disabled={sections.length === 0 || autosave === "Автосохранение…"}>{form.busy ? "Сохраняем…" : published ? "Сохранить изменения" : "Сохранить черновик"}</button>
             <Link className="button button-outline" href="/admin/posts" prefetch={false}>К публикациям</Link>
           </div>
         </fieldset>

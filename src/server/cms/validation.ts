@@ -80,8 +80,8 @@ export function sectionFields(value: unknown, previousArtwork?: string) {
 
 export function postFields(value: unknown, previousCover?: string) {
   const fields = record(value);
-  const document = validateArticleDocument(articleContentVersion, fields.content);
-  if (!document.ok) throw new CmsError(400, "Проверьте содержимое статьи. Разрешены абзацы, заголовки и маркированные списки.");
+  const document = validateArticleDocument(fields.contentVersion ?? articleContentVersion, fields.content);
+  if (!document.ok) throw new CmsError(400, "Проверьте структуру документа, ссылки и параметры блоков.");
   const json = JSON.stringify(fields.content);
   // PostgreSQL JSONB cannot represent NUL or unpaired UTF-16 surrogates.
   if (/(?<!\\)(?:\\\\)*\\u(?:0000|d[89a-f][0-9a-f]{2})/i.test(json)) {
@@ -98,7 +98,7 @@ export function postFields(value: unknown, previousCover?: string) {
     coverSrc: artwork(fields.coverSrc, previousCover),
     coverAlt: text(fields.coverAlt, "Альтернативный текст", cmsLimits.coverAlt, false),
     content: fields.content as Prisma.InputJsonObject,
-    contentVersion: articleContentVersion,
+    contentVersion: (fields.contentVersion ?? articleContentVersion) as number,
     visibility: option(fields.visibility, postVisibility, "Видимость"),
   };
 }

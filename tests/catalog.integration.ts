@@ -161,7 +161,7 @@ test("search skips invalid public documents and direct reads return null without
   const fixtures = [
     { slug: "malformed-article", content: { type: "doc", content: [null] }, version: 1, issue: "invalid_structure" },
     { slug: "unsupported-article", content: { type: "doc", content: [{ type: "image", attrs: { src: "do-not-log-this" } }] }, version: 1, issue: "unsupported_node" },
-    { slug: "future-article", content: commonPost.content, version: 2, issue: "unsupported_version" },
+    { slug: "future-article", content: commonPost.content, version: 999, issue: "unsupported_version" },
   ] satisfies { slug: string; content: Prisma.InputJsonValue; version: number; issue: string }[];
 
   const invalidPublicPosts = await database.publication.createManyAndReturn({
@@ -175,7 +175,7 @@ test("search skips invalid public documents and direct reads return null without
   await database.publication.create({
     data: {
       ...commonPost, sectionId: section.id, slug: "private-invalid-document", title: "Секретное снаряжение",
-      contentVersion: 2, status: "PUBLISHED", visibility: "PRIVATE", publishedAt: past,
+      contentVersion: 999, status: "PUBLISHED", visibility: "PRIVATE", publishedAt: past,
     },
   });
 

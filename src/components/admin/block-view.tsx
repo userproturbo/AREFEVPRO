@@ -1,0 +1,55 @@
+"use client";
+
+import { NodeViewContent, NodeViewWrapper, type NodeViewProps } from "@tiptap/react";
+import { Settings2, Trash2 } from "lucide-react";
+import { blockRegistry, informationKinds, isBlockType, languages } from "@/content/editor/blocks";
+import { SpecialBlock } from "@/components/blocks/special";
+
+export function BlockView({ node, editor, getPos, updateAttributes, deleteNode }: NodeViewProps) {
+  const type = node.type.name;
+  const title = isBlockType(type) ? blockRegistry[type].title : "Программный код";
+
+  function selectBlock() {
+    const position = getPos();
+    if (typeof position === "number") editor.commands.setNodeSelection(position);
+  }
+
+  return <NodeViewWrapper className="editor-special" data-node-type={type}>
+    <div contentEditable={false} onPointerDown={(event) => event.stopPropagation()}>
+      <header className="editor-block-header">
+        <strong>{title}</strong>
+        <button type="button" className="cms-icon" onClick={deleteNode} aria-label={`Удалить блок «${title}»`} title="Удалить блок">
+          <Trash2 size={17} aria-hidden="true" />
+        </button>
+      </header>
+      <details className="editor-block-settings">
+        <summary><Settings2 size={16} aria-hidden="true" />Настройки блока</summary>
+        <div onFocusCapture={selectBlock} onKeyDown={(event) => event.stopPropagation()}>
+          {Object.entries(node.attrs).filter(([key]) => !["version", "component"].includes(key)).map(([key, value]) => {
+            if (key === "lineNumbers") return <label key={key} className="editor-checkbox">
+              <input type="checkbox" checked={Boolean(value)} onChange={(event) => updateAttributes({ [key]: event.target.checked })} />
+              Номера строк
+            </label>;
+            if (key === "language" || key === "kind") return <label key={key}>{key === "language" ? "Язык кода" : "Вариант карточки"}
+              <select aria-label={key === "language" ? "Язык кода" : "Вариант карточки"} value={String(value ?? "text")} onChange={(event) => updateAttributes({ [key]: event.target.value })}>
+                {(key === "language" ? languages : Object.keys(informationKinds)).map((item) =>
+                  <option key={item} value={item}>{key === "kind" ? informationKinds[item as keyof typeof informationKinds] : item}</option>)}
+              </select>
+            </label>;
+            if (key === "initialAngle") return <label key={key}>Начальный угол
+              <input type="number" min={-30} max={30} value={Number(value)}
+                onChange={(event) => updateAttributes({ initialAngle: Number(event.target.value) })} />
+            </label>;
+            const label = { source: "Исходный текст", caption: "Подпись", text: "Текст карточки", filename: "Имя файла" }[key] ?? key;
+            return <label key={key}>{label}
+              <textarea aria-label={label} rows={key === "source" || key === "text" ? 4 : 1} value={String(value)}
+                onChange={(event) => updateAttributes({ [key]: event.target.value })} />
+            </label>;
+          })}
+        </div>
+      </details>
+      {isBlockType(type) && <div onChange={(event) => event.stopPropagation()}><SpecialBlock type={type} attrs={node.attrs} /></div>}
+    </div>
+    {type === "codeBlock" && <pre className="editor-code"><NodeViewContent<"code"> as="code" style={{ whiteSpace: "pre" }} /></pre>}
+  </NodeViewWrapper>;
+}

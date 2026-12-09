@@ -22,3 +22,13 @@ next-env.d.ts
 *.key
 *.p12
 *.pfx
+/backups/
+/tmp/
+/temp/
+/coverage/
+/playwright-report/
+/test-results/
+*.bak
+*.backup
+*.sql
+!/prisma/migrations/**/migration.sql

@@ -33,7 +33,7 @@ let base: string;
 let appOutput = "";
 
 before(async () => {
-  execFileSync(process.execPath, ["node_modules/next/dist/bin/next", "build"], {
+  execFileSync(process.execPath, ["scripts/build.mjs"], {
     env: {
       ...process.env,
       NODE_ENV: "production",
@@ -501,4 +501,77 @@ test("CMS preserves documents, rejects invalid input and protects the publicatio
   assert.notEqual(draft.publishedAt, null);
   assert.equal((await cms({ ...edit, revision: 6, slug: "renamed" }, cookie)).status, 409);
   assert.equal((await page(previewPath, cookie)).status, 200);
+});
+
+test("advanced document autosave upgrades a private draft atomically and refuses public material", async () => {
+  const cookie = sessionCookie(await signIn(fixtures.OWNER.email));
+  const section = await database.section.findFirstOrThrow({ where: { visibility: "PUBLIC" } });
+  const create = {
+    action: "create-post", title: "Advanced fixture", slug: "advanced-editor-fixture",
+    summary: "Technical material", sectionId: section.id, coverSrc: "/art/robot-cover.webp",
+    coverAlt: "Robot", content: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "legacy" }] }] },
+    visibility: "PRIVATE", contentVersion: 1,
+  };
+  const id = await successfulWrite(await cms(create, cookie));
+  const advanced = { type: "doc", content: [
+    { type: "paragraph", content: [{ type: "text", text: "Advanced searchable fixture", marks: [{ type: "bold" }] }] },
+    { type: "interactiveBlock", attrs: { version: 1, component: "balance-robot", initialAngle: 10 } },
+  ] };
+  const save = { ...create, action: "update-post", id, revision: 0, contentVersion: 2, content: advanced, autosave: true };
+  const response = await cms(save, cookie);
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).revision, 1);
+  assert.equal((await cms(save, cookie)).status, 409);
+  const stored = await database.publication.findUniqueOrThrow({ where: { id } });
+  assert.equal(stored.contentVersion, 2);
+  assert.deepEqual(stored.content, advanced);
+  assert.equal((await page("/posts/advanced-editor-fixture")).status, 404);
+  assert.match(await (await page(`/admin/posts/${id}/preview`, cookie)).text(), /Стабилизация/);
+  const bad = { ...save, revision: 1, content: { type: "doc", content: [
+    { type: "paragraph", content: [{ type: "text", text: "unsafe", marks: [{ type: "link", attrs: { href: "javascript:alert(1)" } }] }] },
+  ] } };
+  assert.equal((await cms(bad, cookie)).status, 400);
+  await successfulWrite(await cms({ action: "publish", id, revision: 1, confirmed: true }, cookie));
+  assert.equal((await cms({ ...save, revision: 2 }, cookie)).status, 409);
+  assert.match(await (await page("/posts/advanced-editor-fixture")).text(), /Стабилизация/);
+  assert.match(await (await page("/search?q=searchable")).text(), /Advanced fixture/);
+});
+
+test("browser regression preserves mixed blocks, links, Markdown, undo/redo and autosave", { timeout: 180_000 }, async () => {
+  const { checkEditorInBrowser } = await import("./editor-browser");
+  const reservation = createServer().listen(0, "127.0.0.1");
+  await once(reservation, "listening");
+  const address = reservation.address();
+  assert.ok(address && typeof address !== "string");
+  const released = once(reservation, "close");
+  reservation.close();
+  await released;
+  const browserBase = `http://127.0.0.1:${address.port}`;
+  const browserApp = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "--hostname", "127.0.0.1", "--port", String(address.port)], {
+    env: { ...process.env, NODE_ENV: "production", DATABASE_URL: url.toString(), AUTH_ORIGIN: browserBase, AUTH_SECRET: randomBytes(32).toString("hex"), NEXT_TELEMETRY_DISABLED: "1" },
+    stdio: "ignore",
+  });
+  try {
+    let ready = false;
+    for (let attempt = 0; attempt < 60 && browserApp.exitCode === null; attempt++) {
+      ready = await fetch(browserBase, { signal: AbortSignal.timeout(2000) }).then((response) => response.ok).catch(() => false);
+      if (ready) break;
+      await delay(200);
+    }
+    assert.ok(ready, "Browser test server failed to start");
+    const login = await fetch(browserBase + "/api/auth/sign-in", {
+      method: "POST", headers: { origin: browserBase, "content-type": "application/json" },
+      body: JSON.stringify({ email: fixtures.OWNER.email, password }),
+    });
+    assert.equal(login.status, 200);
+    const cookie = login.headers.getSetCookie().find((value) => value.startsWith("arefevpro.session_token="))?.split(";")[0];
+    assert.ok(cookie);
+    await checkEditorInBrowser({ base: browserBase, cookie, database });
+  } finally {
+    if (browserApp.exitCode === null && browserApp.signalCode === null) {
+      const exited = once(browserApp, "exit");
+      browserApp.kill();
+      await exited;
+    }
+  }
 });

@@ -1,4 +1,4 @@
-import { validateArticleDocument } from "../content/article-document";
+import { toEditableDocument, validateArticleDocument } from "../content/article-document";
 import type { Post, PostSummary, Section } from "../content/model";
 import type { Prisma, PrismaClient } from "../generated/prisma/client";
 
@@ -105,6 +105,7 @@ export function createPublicCatalog(database: () => PrismaClient) {
         ...summarize(row),
         isDemo: row.isDemo,
         body,
+        document: toEditableDocument(row.contentVersion, row.content),
       };
     },
 

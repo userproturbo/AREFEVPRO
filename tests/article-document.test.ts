@@ -18,7 +18,7 @@ test("supports both an empty draft and an opening paragraph without a heading", 
 });
 
 test("rejects unsupported versions and content outside the supported nodes", () => {
-  assert.throws(() => fromArticleDocument(2, { type: "doc" }), /version/);
+  assert.throws(() => fromArticleDocument(999, { type: "doc" }), /version/);
   assert.throws(() => fromArticleDocument(1, { type: "doc", content: [{ type: "html" }] }), /Invalid/);
   assert.throws(() => fromArticleDocument(1, { type: "doc", content: "text" }), /Invalid/);
 });

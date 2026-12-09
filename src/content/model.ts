@@ -27,6 +27,7 @@ export interface PostSummary<SectionSlug extends string = string> {
 }
 
 export interface Post<SectionSlug extends string = string> extends PostSummary<SectionSlug> {
+  readonly document?: import("./editor/document").ArticleJSON;
   readonly isDemo: boolean;
   readonly body: readonly {
     readonly title: string;
