@@ -1,6 +1,9 @@
+import { DocumentRenderer } from "./blocks/document-renderer";
+import type { ArticleJSON } from "@/content/editor/document";
 import type { Post } from "@/content/model";
 
-export function ArticleBody({ body }: { body: Post["body"] }) {
+export function ArticleBody({ body, document }: { body: Post["body"]; document?: ArticleJSON }) {
+  if (document) return <DocumentRenderer document={document} />;
   return (
     <div className="article-body">
       {body.map(({ title, blocks }, sectionIndex) => (

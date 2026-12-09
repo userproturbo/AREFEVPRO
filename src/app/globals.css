@@ -834,3 +834,33 @@ svg { flex-shrink: 0; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
 }
+
+.advanced-document, .advanced-editor { min-width: 0; overflow-wrap: anywhere; }
+.advanced-document h3, .advanced-document h4, .advanced-document h5, .advanced-document h6 { font-weight: 800; margin: 24px 0 12px; }
+.advanced-document a { color: var(--color-signal); text-decoration: underline; }
+.advanced-document blockquote, .tiptap-document blockquote { border-left: 3px solid var(--color-signal); padding-left: 20px; margin-block: 20px; }
+.advanced-document ol, .tiptap-document ol { list-style: decimal; padding-left: 25px; }
+.advanced-document ul, .tiptap-document ul { list-style: disc; padding-left: 25px; }
+.article-table { overflow-x: auto; margin-block: 20px; }
+.advanced-document table, .tiptap-document table { border-collapse: collapse; width: 100%; }
+.advanced-document td, .advanced-document th, .tiptap-document td, .tiptap-document th { border: 1px solid var(--edge); padding: 8px; min-width: 70px; }
+.code-block { margin-block: 25px; border: 1px solid var(--edge); overflow: hidden; }
+.code-block figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding: 10px 15px; background: var(--color-surface); }
+.code-block button { color: var(--color-signal); }
+.code-block pre { margin: 0; padding: 18px; overflow-x: auto; font-size: 14px; white-space: pre; }
+.code-block code { counter-reset: code-line; }
+.code-block[data-lines="true"] .line::before { counter-increment: code-line; content: counter(code-line); display: inline-block; width: 3em; user-select: none; color: #78838b; }
+.information-block { border: 1px solid var(--edge); border-left: 4px solid var(--color-signal); padding: 20px; margin: 20px 0; background: var(--color-surface); white-space: pre-wrap; }
+.information-warning { border-left-color: #ffb59c; }
+.diagram-block, .math-block, .balance-demo { padding: 18px; border: 1px solid var(--edge); margin-block: 20px; overflow: auto; }
+.diagram-block svg { max-width: 100%; height: auto; }
+.balance-demo svg { width: min(100%, 480px); display: block; margin-inline: auto; }
+.balance-demo label { display: grid; }
+.balance-demo input { width: 100%; accent-color: var(--color-signal); }
+.balance-demo p { color: var(--muted); margin-block: 10px; }
+.math-block { text-align: center; }
+.math-block > div { overflow-x: auto; }
+.advanced-document h1 { margin-block: 28px 14px; font-size: clamp(26px, 3vw, 36px); font-weight: 800; }
+.advanced-document h2 { margin-top: 24px; }
+.diagram-block > div > svg { display: block; margin-inline: auto; }
+.diagram-block > div { overflow-x: auto; }

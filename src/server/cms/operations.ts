@@ -1,6 +1,5 @@
 import "server-only";
 
-import { articleContentVersion } from "@/content/article-document";
 import { Prisma } from "@/generated/prisma/client";
 import { getDatabase } from "@/server/db";
 import { readPrincipal, hasRole } from "@/server/auth/session";
@@ -158,8 +157,11 @@ export async function updatePost(headers: Headers, value: unknown) {
   const current = found(await db.publication.findUnique({ where: { id: postId }, select: postEditSelect }));
   if (current.revision !== expected) conflict();
   // A newer document format must not be overwritten by this editor.
-  if (input.contentVersion !== current.contentVersion || current.contentVersion !== articleContentVersion) {
+  if (!([1, 2].includes(current.contentVersion)) || ![current.contentVersion, 2].includes(Number(input.contentVersion))) {
     throw new CmsError(409, "Версия документа недоступна для редактирования.");
+  }
+  if (input.autosave === true && (current.status !== "DRAFT" || current.visibility !== "PRIVATE" || input.visibility !== "PRIVATE")) {
+    throw new CmsError(409, "Автосохранение доступно только для приватного черновика.");
   }
   const fields = postFields(input, current.coverSrc);
   checkSlug(current.slug, postSlugLocked(current), fields.slug);
@@ -176,7 +178,7 @@ export async function updatePost(headers: Headers, value: unknown) {
     data: { ...fields, revision: { increment: 1 } },
   }));
   if (count !== 1) conflict();
-  return { id: postId };
+  return { id: postId, revision: expected + 1 };
 }
 
 export function sectionSlugLocked(section: { slugLocked: boolean; visibility: string }) {

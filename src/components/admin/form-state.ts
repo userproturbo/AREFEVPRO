@@ -73,7 +73,7 @@ export function useCmsForm(path: string) {
     }
   }
 
-  return { dirty, markDirty: () => setDirty(true), busy, error, send };
+  return { dirty, markSaved: () => setDirty(false), markDirty: () => setDirty(true), busy, error, send };
 }
 
 export function formString(data: FormData, key: string) {
