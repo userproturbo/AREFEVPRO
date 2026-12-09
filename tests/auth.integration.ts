@@ -100,6 +100,20 @@ function page(path: string, cookie = "", extraHeaders = {}) {
   return fetch(base + path, { headers: { cookie, ...extraHeaders }, redirect: "manual" });
 }
 
+async function flight(path: string, cookie = "") {
+  const initialUrl = new URL(path, base);
+  const headers = { cookie, RSC: "1" };
+  const response = await fetch(initialUrl, { headers, redirect: "manual" });
+  const location = response.headers.get("location");
+  if (response.status !== 307 || !location) return response;
+  const target = new URL(location, initialUrl);
+  // Next.js can redirect to the cache-key variant before serving the Flight response.
+  if (target.origin !== initialUrl.origin || target.pathname !== initialUrl.pathname || !target.searchParams.has("_rsc")) {
+    return response;
+  }
+  return fetch(target, { headers, redirect: "manual" });
+}
+
 function auth(action: string, options: { origin?: string; cookie?: string; body?: object } = {}) {
   const headers = new Headers();
   if (options.origin !== "") headers.set("origin", options.origin ?? origin);
@@ -285,4 +299,206 @@ test("parallel attempts share the rate limit across email casing and forwarded h
   assert.equal((await signIn("different@example.test", "incorrect")).status, 429);
   await database.loginAttempt.updateMany({ data: { expiresAt: new Date(0) } });
   assert.equal((await signIn(email, "incorrect")).status, 401);
+});
+
+function cms(body: object, cookie = "", requestOrigin = origin) {
+  return fetch(`${base}/api/admin/content`, {
+    method: "POST",
+    headers: { origin: requestOrigin, cookie, "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+const sectionForm = {
+  title: "Тематический раздел CMS", slug: "cms-section", description: "Описание раздела",
+  icon: "chip", artwork: "/art/ai.svg", sortOrder: -100, visibility: "PUBLIC",
+};
+
+const document = {
+  type: "doc",
+  content: [
+    { type: "heading", attrs: { level: 2 }, content: [{ type: "text", text: "Раздел документа" }] },
+    { type: "paragraph", content: [{ type: "text", text: "fixture-cms-body-" }, { type: "text", text: "marker" }] },
+    { type: "bulletList", content: [{ type: "listItem", content: [
+      { type: "paragraph", content: [{ type: "text", text: "Пункт списка" }] },
+    ] }] },
+  ],
+};
+
+async function successfulWrite(response: Response) {
+  assert.equal(response.status, 200, response.ok ? undefined : await response.text());
+  assert.equal(response.headers.get("cache-control"), "private, no-store");
+  const result = await response.json();
+  assert.match(result.id, /^[\da-f-]{36}$/);
+  return result.id as string;
+}
+
+test("CMS refuses all reads and writes for guests, readers and editors", async () => {
+  // Restore the editor account after the session revocation and role test.
+  await database.user.update({ where: { email: fixtures.EDITOR.email }, data: { role: "EDITOR", status: "ACTIVE" } });
+  const post = await database.publication.findUniqueOrThrow({ where: { slug: privateMarker } });
+  const section = await database.section.findFirstOrThrow();
+  for (const [cookie, redirect] of [
+    ["", "/"],
+    [sessionCookie(await signIn(fixtures.USER.email)), "/account"],
+    [sessionCookie(await signIn(fixtures.EDITOR.email)), "/editor"],
+  ]) {
+    for (const path of [
+      "/admin/sections", "/admin/sections/new", `/admin/sections/${section.id}`,
+      "/admin/posts", "/admin/posts/new", `/admin/posts/${post.id}`, `/admin/posts/${post.id}/preview`,
+    ]) {
+      const response = await page(path, cookie);
+      assert.equal(response.status, 307, path);
+      assert.equal(response.headers.get("location"), redirect, path);
+      assert.ok(!(await response.text()).includes(privateMarker), path);
+    }
+    const rsc = await flight(`/admin/posts/${post.id}/preview`, cookie);
+    assert.ok(!(await rsc.text()).includes(privateMarker));
+
+    for (const action of ["create-section", "update-section", "create-post", "update-post", "publish", "unpublish"]) {
+      assert.equal((await cms({
+        ...sectionForm, action, id: post.id, revision: 0, confirmed: true, sectionId: section.id,
+      }, cookie)).status, 403, action);
+    }
+  }
+  assert.equal((await page("/api/admin/content")).status, 405);
+});
+
+test("CMS creates, sorts and edits sections, preserves UUID and locks public addresses", async () => {
+  const cookie = sessionCookie(await signIn(fixtures.OWNER.email));
+  const create = { action: "create-section", ...sectionForm };
+  assert.equal((await cms(create, cookie, "https://outside.example.test")).status, 403);
+  assert.equal((await cms(create, cookie, "")).status, 403);
+  assert.equal((await cms({ ...create, artwork: "/art/missing.svg" }, cookie)).status, 400);
+  const responses = await Promise.all([cms(create, cookie), cms(create, cookie)]);
+  const created = responses.find(({ status }) => status === 200);
+  assert.ok(created);
+  const id = await successfulWrite(created);
+  assert.equal(responses.filter(({ status }) => status === 409).length, 1);
+  const admin = await page("/admin/sections", cookie);
+  const adminHtml = await admin.text();
+  assert.match(adminHtml, /Тематический раздел CMS/);
+  assert.match(adminHtml, /Скрытый/);
+  assert.equal((await page("/sections/cms-section")).status, 404);
+
+  const update = {
+    ...sectionForm, action: "update-section", id, revision: 0,
+    title: "Тематический раздел CMS · обновлён", slug: "cms-updated-section",
+    description: "Новое описание", icon: "robot", artwork: "/art/robots.svg", sortOrder: -200,
+  };
+  await successfulWrite(await cms(update, cookie));
+  assert.equal((await cms(update, cookie)).status, 409);
+  const updated = await database.section.findUniqueOrThrow({ where: { id } });
+  for (const field of ["title", "description", "icon", "artwork", "visibility", "sortOrder", "slug"] as const) {
+    assert.equal(updated[field], update[field]);
+  }
+  const homepage = await (await page("/")).text();
+  assert.ok(homepage.indexOf("/sections/cms-updated-section") < homepage.indexOf("/sections/travel"));
+  assert.match(await (await page("/sections/cms-updated-section")).text(), /Новое описание/);
+  assert.equal((await cms({ ...update, revision: 1, slug: "travel" }, cookie)).status, 409);
+  await successfulWrite(await cms({ ...update, revision: 1, visibility: "HIDDEN" }, cookie));
+  assert.equal((await page("/sections/cms-updated-section")).status, 404);
+  assert.equal((await cms({ ...update, revision: 2, slug: "changed-again" }, cookie)).status, 409);
+  await successfulWrite(await cms({ ...update, revision: 2 }, cookie));
+});
+
+test("CMS preserves documents, rejects invalid input and protects the publication lifecycle", async () => {
+  const cookie = sessionCookie(await signIn(fixtures.OWNER.email));
+  const section = await database.section.findUniqueOrThrow({ where: { slug: "cms-updated-section" } });
+  const title = "Fixture CMS — 100% Rust";
+  const updatedTitle = "Fixture CMS — обновлённая статья";
+  const create = {
+    action: "create-post", title, slug: "fixture-cms-post", summary: "Краткое описание записи",
+    sectionId: section.id, coverSrc: "/art/robot-cover.webp", coverAlt: "Робот на верстаке",
+    content: document, visibility: "PUBLIC", status: "PUBLISHED",
+  };
+  assert.equal((await cms({ ...create, content: { type: "doc", content: [{ type: "iframe" }] } }, cookie)).status, 400);
+  assert.equal((await cms({ ...create, sectionId: randomUUID() }, cookie)).status, 400);
+  const invalidText = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "\u0000" }] }] };
+  assert.equal((await cms({ ...create, content: invalidText }, cookie)).status, 400);
+  assert.equal((await cms({ ...create, content: { ...invalidText, content: [{ type: "paragraph", content: [
+    { type: "text", text: "x".repeat(240_000) },
+  ] }] } }, cookie)).status, 400);
+  assert.equal((await cms({ ...create, content: "x".repeat(256_000) }, cookie)).status, 413);
+  const id = await successfulWrite(await cms(create, cookie));
+  assert.equal((await cms(create, cookie)).status, 409);
+  const saved = await database.publication.findUniqueOrThrow({ where: { id } });
+  assert.equal(saved.status, "DRAFT");
+  assert.equal(saved.visibility, "PRIVATE");
+  assert.equal(saved.publishedAt, null);
+  assert.deepEqual(saved.content, document);
+
+  const filtered = await page(`/admin/posts?q=%25&section=${section.id}&status=DRAFT&visibility=PRIVATE`, cookie);
+  assert.match(await filtered.text(), /100% Rust/);
+  const empty = await page(`/admin/posts?q=RUST&section=${section.id}&status=DRAFT&visibility=PUBLIC`, cookie);
+  assert.match(await empty.text(), /Публикации не найдены/);
+  assert.match(await (await page("/admin/posts?q=100%25%20RUST", cookie)).text(), /100% Rust/);
+
+  const previewPath = `/admin/posts/${id}/preview`;
+  const postPath = "/posts/fixture-cms-post";
+  const preview = await page(previewPath, cookie);
+  assert.equal(preview.status, 200);
+  assert.match(preview.headers.get("cache-control") ?? "", /no-store/);
+  const html = await preview.text();
+  assert.match(html, /noindex/);
+  assert.match(html, /fixture-cms-body-marker/);
+  const rsc = await flight(previewPath, cookie);
+  assert.equal(rsc.status, 200);
+  assert.match(rsc.headers.get("content-type") ?? "", /text\/x-component/);
+  assert.match(rsc.headers.get("cache-control") ?? "", /no-store/);
+  assert.match(await rsc.text(), /fixture-cms-body-marker/);
+
+  async function assertNotPublic() {
+    for (const path of [postPath, "/", "/posts", "/sections/cms-updated-section", "/search?q=fixture-cms-body", "/bookmarks"]) {
+      const [htmlResponse, rscResponse] = await Promise.all([page(path), flight(path)]);
+      if (path === postPath) assert.equal(htmlResponse.status, 404);
+      assert.match(rscResponse.headers.get("content-type") ?? "", /text\/x-component/);
+      const html = await htmlResponse.text();
+      const rsc = await rscResponse.text();
+      if (path === postPath) assert.match(rsc, /NEXT_HTTP_ERROR_FALLBACK;404/);
+      for (const body of [html, rsc]) {
+        assert.doesNotMatch(body, /fixture-cms-body-marker|100% Rust|обновлённая статья/, path);
+      }
+    }
+  }
+  await assertNotPublic();
+
+  const incompleteId = await successfulWrite(await cms({
+    ...create, slug: "incomplete-cms-draft", summary: "", coverAlt: "", content: { type: "doc", content: [] },
+  }, cookie));
+  assert.equal((await cms({ action: "publish", id: incompleteId, revision: 0, confirmed: true }, cookie)).status, 400);
+
+  const edit = { ...create, action: "update-post", id, revision: 0, contentVersion: 1, title: updatedTitle, visibility: "PRIVATE" };
+  assert.equal((await cms({ ...edit, visibility: "PUBLIC" }, cookie)).status, 400);
+  const concurrent = await Promise.all([cms(edit, cookie), cms(edit, cookie)]);
+  assert.deepEqual(concurrent.map(({ status }) => status).sort(), [200, 409]);
+  assert.deepEqual((await database.publication.findUniqueOrThrow({ where: { id } })).content, document);
+
+  const publish = { action: "publish", id, revision: 1, confirmed: true };
+  assert.equal((await cms({ ...publish, confirmed: false }, cookie)).status, 400);
+  await successfulWrite(await cms(publish, cookie));
+  const publicPost = await page(postPath);
+  assert.equal(publicPost.status, 200);
+  assert.match(await publicPost.text(), /fixture-cms-body-marker/);
+  assert.match(await (await page("/search?q=fixture-cms-body")).text(), /обновлённая статья/);
+  assert.match(await (await flight("/posts")).text(), /обновлённая статья/);
+  const publicEdit = { ...edit, revision: 2, visibility: "PUBLIC", summary: "Обновлённое публичное описание" };
+  assert.equal((await cms(publicEdit, cookie)).status, 400);
+  assert.equal((await cms({ ...publicEdit, slug: "renamed", confirmPublicEdit: true }, cookie)).status, 409);
+  await successfulWrite(await cms({ ...publicEdit, confirmPublicEdit: true }, cookie));
+  assert.match(await (await page(postPath)).text(), /Обновлённое публичное описание/);
+  await successfulWrite(await cms({ ...publicEdit, revision: 3, visibility: "PRIVATE" }, cookie));
+  assert.equal((await database.publication.findUniqueOrThrow({ where: { id } })).status, "PUBLISHED");
+  await assertNotPublic();
+  await successfulWrite(await cms({ ...publish, revision: 4 }, cookie));
+  const unpublish = { ...publish, action: "unpublish", revision: 5 };
+  assert.equal((await cms({ ...unpublish, revision: 4 }, cookie)).status, 409);
+  await successfulWrite(await cms(unpublish, cookie));
+  await assertNotPublic();
+  const draft = await database.publication.findUniqueOrThrow({ where: { id } });
+  assert.equal(draft.status, "DRAFT");
+  assert.equal(draft.visibility, "PRIVATE");
+  assert.notEqual(draft.publishedAt, null);
+  assert.equal((await cms({ ...edit, revision: 6, slug: "renamed" }, cookie)).status, 409);
+  assert.equal((await page(previewPath, cookie)).status, 200);
 });
