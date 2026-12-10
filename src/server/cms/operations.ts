@@ -1,7 +1,11 @@
 import "server-only";
 
+import { artworkSource } from "@/content/media";
+import { imageBlockIds } from "@/content/editor/document";
+import { lockReadyMedia, requireReadyMedia } from "@/server/media/access";
 import { Prisma } from "@/generated/prisma/client";
 import { getDatabase } from "@/server/db";
+import { publicPostState } from "@/server/public-posts";
 import { readPrincipal, hasRole } from "@/server/auth/session";
 import { CmsError, id, isId, postFields, postFilters, record, requirePublishable, revision, sectionFields } from "./validation";
 
@@ -13,7 +17,7 @@ async function ownerDatabase(headers: Headers) {
 }
 
 const sectionSelect = {
-  id: true, title: true, slug: true, description: true, icon: true, artwork: true,
+  id: true, title: true, slug: true, description: true, icon: true, artwork: true, artworkAlt: true, mediaId: true,
   sortOrder: true, visibility: true, revision: true, slugLocked: true,
 } satisfies Prisma.SectionSelect;
 
@@ -24,8 +28,8 @@ const postListSelect = {
 
 const postEditSelect = {
   id: true, title: true, slug: true, status: true, visibility: true, revision: true, slugLocked: true,
-  summary: true, sectionId: true, coverSrc: true, coverAlt: true, content: true, contentVersion: true,
-  publishedAt: true, section: { select: { title: true, visibility: true } },
+  summary: true, sectionId: true, coverSrc: true, coverAlt: true, mediaId: true, content: true, contentVersion: true,
+  publishedAt: true,
 } satisfies Prisma.PublicationSelect;
 
 const referenceSelect = { id: true, title: true, visibility: true } satisfies Prisma.SectionSelect;
@@ -48,7 +52,10 @@ export async function listSections(headers: Headers) {
 export async function getSectionForEdit(headers: Headers, sectionId: string) {
   const db = await ownerDatabase(headers);
   if (!isId(sectionId)) return null;
-  return db.section.findUnique({ where: { id: sectionId }, select: sectionSelect });
+  const row = await db.section.findUnique({ where: { id: sectionId }, select: sectionSelect });
+  if (!row) return null;
+  const { mediaId, ...section } = row;
+  return { ...section, artwork: artworkSource(section.artwork, mediaId) };
 }
 
 export async function listPosts(headers: Headers, filters: ReturnType<typeof postFilters>) {
@@ -73,19 +80,25 @@ export async function listPostSections(headers: Headers) {
 export async function getPostForEdit(headers: Headers, postId: string) {
   const db = await ownerDatabase(headers);
   if (!isId(postId)) return null;
-  return db.publication.findUnique({ where: { id: postId }, select: postEditSelect });
+  const row = await db.publication.findUnique({ where: { id: postId }, select: postEditSelect });
+  if (!row) return null;
+  const { mediaId, ...post } = row;
+  return { ...post, coverSrc: artworkSource(post.coverSrc, mediaId) };
 }
 
 export async function getPostForPreview(headers: Headers, postId: string) {
   const db = await ownerDatabase(headers);
   if (!isId(postId)) return null;
-  return db.publication.findUnique({
+  const row = await db.publication.findUnique({
     where: { id: postId },
     select: {
-      title: true, summary: true, coverSrc: true, coverAlt: true, content: true, contentVersion: true,
+      title: true, summary: true, coverSrc: true, coverAlt: true, mediaId: true, content: true, contentVersion: true,
       section: { select: { title: true } },
     },
   });
+  if (!row) return null;
+  const { mediaId, ...post } = row;
+  return { ...post, coverSrc: artworkSource(post.coverSrc, mediaId) };
 }
 
 function conflict(): never {
@@ -115,11 +128,49 @@ async function write<T>(operation: () => Promise<T>) {
   }
 }
 
+type PostMedia = { mediaId: string | null; contentVersion: number; content: unknown };
+
+function inlineMediaIds(fields: PostMedia) {
+  return fields.contentVersion === 3 ? imageBlockIds(fields.content) : [];
+}
+
+function postMediaIds(fields: PostMedia) {
+  const uses = inlineMediaIds(fields);
+  if (fields.mediaId) uses.push(fields.mediaId);
+  return [...new Set(uses)];
+}
+
+// Serialize section visibility and publication writes in the affected sections.
+// Take all section locks before acquiring any media-row locks.
+async function lockSections(tx: Prisma.TransactionClient, sectionIds: string[]) {
+  for (const sectionId of [...new Set(sectionIds.map(id => id.toLowerCase()))].sort()) {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`arefevpro:section:${sectionId}`}, 0))`;
+  }
+}
+
+async function requireSectionOpeningMedia(tx: Prisma.TransactionClient, sectionId: string, coverId: string | null) {
+  const publication = { sectionId, ...publicPostState() };
+  const assets = await tx.mediaAsset.findMany({
+    where: { OR: [{ covers: { some: publication } }, { uses: { some: { publication } } }] },
+    select: { id: true },
+  });
+  const ids = assets.map(asset => asset.id);
+  if (coverId) ids.push(coverId);
+  try {
+    await requireReadyMedia(tx, ids);
+  } catch (error) {
+    if (!(error instanceof CmsError)) throw error;
+    throw new CmsError(409, "Раздел остался скрыт. Проверьте обложку раздела и изображения опубликованных материалов в медиахранилище.");
+  }
+}
+
 export async function createSection(headers: Headers, value: unknown) {
   const db = await ownerDatabase(headers);
   const fields = sectionFields(value);
-  return write(() => db.section.create({
-    data: { ...fields, visibility: "HIDDEN" }, select: { id: true },
+  const { mediaId } = fields;
+  return write(() => db.$transaction(async tx => {
+    await requireReadyMedia(tx, mediaId ? [mediaId] : []);
+    return tx.section.create({ data: { ...fields, visibility: "HIDDEN" }, select: { id: true } });
   }));
 }
 
@@ -130,22 +181,42 @@ export async function updateSection(headers: Headers, value: unknown) {
   const expected = revision(input.revision);
   const current = found(await db.section.findUnique({ where: { id: sectionId }, select: sectionSelect }));
   if (current.revision !== expected) conflict();
-  const fields = sectionFields(input, current.artwork);
+  const fields = sectionFields(input, current.artwork, current.artworkAlt);
   const slugLocked = sectionSlugLocked(current);
   checkSlug(current.slug, slugLocked, fields.slug);
-  const { count } = await write(() => db.section.updateMany({
-    where: { id: sectionId, revision: expected },
-    data: { ...fields, slugLocked: slugLocked || fields.visibility === "PUBLIC", revision: { increment: 1 } },
+  const { mediaId } = fields;
+  await write(() => db.$transaction(async tx => {
+    await lockSections(tx, [sectionId]);
+    if (current.visibility === "HIDDEN" && fields.visibility === "PUBLIC") {
+      await requireSectionOpeningMedia(tx, sectionId, mediaId);
+    } else if (mediaId && mediaId === current.mediaId && current.visibility === "PUBLIC" && fields.visibility === "HIDDEN") {
+      // Removing public access must work even when the existing file cannot be read.
+      await lockReadyMedia(tx, [mediaId]);
+    } else {
+      await requireReadyMedia(tx, mediaId ? [mediaId] : []);
+    }
+    const { count } = await tx.section.updateMany({
+      where: { id: sectionId, revision: expected },
+      data: { ...fields, slugLocked: slugLocked || fields.visibility === "PUBLIC", revision: { increment: 1 } },
+    });
+    if (count !== 1) conflict();
   }));
-  if (count !== 1) conflict();
   return { id: sectionId };
 }
 
 export async function createPost(headers: Headers, value: unknown) {
   const db = await ownerDatabase(headers);
   const fields = postFields(value);
-  return write(() => db.publication.create({
-    data: { ...fields, status: "DRAFT", visibility: "PRIVATE" }, select: { id: true },
+  const uses = postMediaIds(fields);
+  return write(() => db.$transaction(async tx => {
+    await requireReadyMedia(tx, uses);
+    const post = await tx.publication.create({
+      data: { ...fields, status: "DRAFT", visibility: "PRIVATE" }, select: { id: true },
+    });
+    if (uses.length) await tx.publicationMedia.createMany({
+      data: uses.map(id => ({ publicationId: post.id, mediaId: id })),
+    });
+    return post;
   }));
 }
 
@@ -157,7 +228,7 @@ export async function updatePost(headers: Headers, value: unknown) {
   const current = found(await db.publication.findUnique({ where: { id: postId }, select: postEditSelect }));
   if (current.revision !== expected) conflict();
   // A newer document format must not be overwritten by this editor.
-  if (!([1, 2].includes(current.contentVersion)) || ![current.contentVersion, 2].includes(Number(input.contentVersion))) {
+  if (![1, 2, 3].includes(current.contentVersion) || ![current.contentVersion, 2, 3].includes(input.contentVersion as number)) {
     throw new CmsError(409, "Версия документа недоступна для редактирования.");
   }
   if (input.autosave === true && (current.status !== "DRAFT" || current.visibility !== "PRIVATE" || input.visibility !== "PRIVATE")) {
@@ -173,11 +244,27 @@ export async function updatePost(headers: Headers, value: unknown) {
     requirePublishable(fields.contentVersion, fields.content, fields.summary, fields.coverAlt);
     if (input.confirmPublicEdit !== true) throw new CmsError(400, "Подтвердите обновление публичной версии.");
   }
-  const { count } = await write(() => db.publication.updateMany({
-    where: { id: postId, revision: expected },
-    data: { ...fields, revision: { increment: 1 } },
+  const uses = postMediaIds(fields);
+  let filesToCheck = uses;
+  if (current.visibility === "PUBLIC" && fields.visibility === "PRIVATE") {
+    const oldInline = new Set(inlineMediaIds(current));
+    filesToCheck = inlineMediaIds(fields).filter(id => !oldInline.has(id));
+    if (fields.mediaId && fields.mediaId !== current.mediaId) filesToCheck.push(fields.mediaId);
+    filesToCheck = [...new Set(filesToCheck)];
+  }
+  await write(() => db.$transaction(async tx => {
+    await lockSections(tx, [current.sectionId, fields.sectionId]);
+    await requireReadyMedia(tx, uses, filesToCheck);
+    const { count } = await tx.publication.updateMany({
+      where: { id: postId, revision: expected },
+      data: { ...fields, revision: { increment: 1 } },
+    });
+    if (count !== 1) conflict();
+    if (current.contentVersion === 3 || current.mediaId) {
+      await tx.publicationMedia.deleteMany({ where: { publicationId: postId } });
+    }
+    if (uses.length) await tx.publicationMedia.createMany({ data: uses.map(id => ({ publicationId: postId, mediaId: id })) });
   }));
-  if (count !== 1) conflict();
   return { id: postId, revision: expected + 1 };
 }
 
@@ -201,23 +288,30 @@ export async function changePostPublication(headers: Headers, value: unknown, pu
     if (current.status === "PUBLISHED" && current.visibility === "PUBLIC") {
       throw new CmsError(409, "Материал уже опубликован с публичной видимостью.");
     }
-    if (current.section.visibility !== "PUBLIC") {
-      throw new CmsError(400, "Сначала сделайте тематический раздел публичным.");
-    }
     requirePublishable(current.contentVersion, current.content, current.summary, current.coverAlt);
   } else if (current.status !== "PUBLISHED") {
     throw new CmsError(409, "Материал уже является черновиком.");
   }
-  const { count } = await db.publication.updateMany({
-    where: { id: postId, revision: expected },
-    data: {
-      status: publish ? "PUBLISHED" : "DRAFT",
-      visibility: publish ? "PUBLIC" : "PRIVATE",
-      publishedAt: publish ? new Date() : current.publishedAt,
-      slugLocked: true,
-      revision: { increment: 1 },
-    },
+  await db.$transaction(async tx => {
+    await lockSections(tx, [current.sectionId]);
+    if (publish) {
+      const section = await tx.section.findUnique({ where: { id: current.sectionId }, select: { visibility: true } });
+      if (section?.visibility !== "PUBLIC") {
+        throw new CmsError(400, "Сначала сделайте тематический раздел публичным.");
+      }
+      await requireReadyMedia(tx, postMediaIds(current));
+    }
+    const { count } = await tx.publication.updateMany({
+      where: { id: postId, revision: expected },
+      data: {
+        status: publish ? "PUBLISHED" : "DRAFT",
+        visibility: publish ? "PUBLIC" : "PRIVATE",
+        publishedAt: publish ? new Date() : current.publishedAt,
+        slugLocked: true,
+        revision: { increment: 1 },
+      },
+    });
+    if (count !== 1) conflict();
   });
-  if (count !== 1) conflict();
   return { id: postId };
 }

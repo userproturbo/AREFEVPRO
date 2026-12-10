@@ -864,3 +864,8 @@ svg { flex-shrink: 0; }
 .advanced-document h2 { margin-top: 24px; }
 .diagram-block > div > svg { display: block; margin-inline: auto; }
 .diagram-block > div { overflow-x: auto; }
+
+.article-image-block { margin: 1.25rem auto; max-width: 100%; }
+.article-image-block[data-width="compact"] { max-width: min(100%, 560px); }
+.article-image-block img { display: block; margin-inline: auto; width: auto; height: auto; max-width: 100%; }
+.article-image-block figcaption { margin-top: .55rem; color: var(--muted); text-align: center; overflow-wrap: anywhere; }

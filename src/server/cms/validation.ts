@@ -2,6 +2,8 @@ import "server-only";
 
 import { articleContentVersion, validateArticleDocument } from "@/content/article-document";
 import { artworkOptions, cmsLimits, postStatus, postVisibility, sectionIcons, sectionVisibility } from "@/content/cms-options";
+import { coverMediaId, mediaTextLimit } from "@/content/media";
+import { imageBlockIds } from "@/content/editor/document";
 import type { Prisma } from "@/generated/prisma/client";
 
 export class CmsError extends Error {
@@ -17,7 +19,7 @@ export function record(value: unknown): Record<string, unknown> {
   return value as Record<string, unknown>;
 }
 
-function text(value: unknown, label: string, limit: number, required = true) {
+export function text(value: unknown, label: string, limit: number, required = true) {
   if (typeof value !== "string" || value.length > limit || !value.isWellFormed() || value.includes("\0") || (required && !value.trim())) {
     throw new CmsError(400, `Проверьте поле «${label}» (до ${limit} символов).`);
   }
@@ -61,18 +63,24 @@ function option<Options extends Record<string, string>>(value: unknown, options:
   return value;
 }
 
-function artwork(value: unknown, previous?: string) {
-  return typeof value === "string" && value === previous ? value : option(value, artworkOptions, "Изображение");
+function artwork(value: unknown, fallback: string, previous?: string) {
+  const mediaId = typeof value === "string" ? coverMediaId(value) : null;
+  if (mediaId) return { mediaId, source: previous ?? fallback };
+  const source = typeof value === "string" && value === previous ? value : option(value, artworkOptions, "Изображение");
+  return { mediaId: null, source };
 }
 
-export function sectionFields(value: unknown, previousArtwork?: string) {
+export function sectionFields(value: unknown, previousArtwork?: string, previousAlt = "") {
   const fields = record(value);
+  const image = artwork(fields.artwork, "/art/travel.svg", previousArtwork);
   return {
     title: text(fields.title, "Название", cmsLimits.title),
     slug: slug(fields.slug),
     description: text(fields.description, "Описание", cmsLimits.description),
     icon: option(fields.icon, sectionIcons, "Иконка"),
-    artwork: artwork(fields.artwork, previousArtwork),
+    artwork: image.source,
+    mediaId: image.mediaId,
+    artworkAlt: text(fields.artworkAlt ?? previousAlt, "Альтернативный текст", mediaTextLimit, false),
     sortOrder: integer(fields.sortOrder, "Порядок", -2_147_483_648, 2_147_483_647),
     visibility: option(fields.visibility, sectionVisibility, "Видимость"),
   };
@@ -82,6 +90,10 @@ export function postFields(value: unknown, previousCover?: string) {
   const fields = record(value);
   const document = validateArticleDocument(fields.contentVersion ?? articleContentVersion, fields.content);
   if (!document.ok) throw new CmsError(400, "Проверьте структуру документа, ссылки и параметры блоков.");
+  if (fields.contentVersion === 3 && imageBlockIds(fields.content).length > 64) {
+    throw new CmsError(400, "В статье можно использовать до 64 разных изображений.");
+  }
+  const image = artwork(fields.coverSrc, "/art/travel-cover.webp", previousCover);
   const json = JSON.stringify(fields.content);
   // PostgreSQL JSONB cannot represent NUL or unpaired UTF-16 surrogates.
   if (/(?<!\\)(?:\\\\)*\\u(?:0000|d[89a-f][0-9a-f]{2})/i.test(json)) {
@@ -95,7 +107,8 @@ export function postFields(value: unknown, previousCover?: string) {
     slug: slug(fields.slug),
     summary: text(fields.summary, "Краткое описание", cmsLimits.description, false),
     sectionId: id(fields.sectionId),
-    coverSrc: artwork(fields.coverSrc, previousCover),
+    coverSrc: image.source,
+    mediaId: image.mediaId,
     coverAlt: text(fields.coverAlt, "Альтернативный текст", cmsLimits.coverAlt, false),
     content: fields.content as Prisma.InputJsonObject,
     contentVersion: (fields.contentVersion ?? articleContentVersion) as number,
@@ -117,7 +130,8 @@ export function requirePublishable(contentVersion: number, content: unknown, sum
   const hasBody = result.ok && result.body.some(({ blocks }) => blocks.some((block) =>
     block.type === "paragraph" ? block.text.trim() : block.items.some((item) => item.trim()),
   ));
-  if (!hasBody || !summary.trim() || !coverAlt.trim()) {
+  const hasImage = result.ok && contentVersion === 3 && imageBlockIds(content).length > 0;
+  if (!(hasBody || hasImage) || !summary.trim() || !coverAlt.trim()) {
     throw new CmsError(400, "Для публикации заполните краткое описание, альтернативный текст обложки и основной текст.");
   }
 }

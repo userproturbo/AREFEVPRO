@@ -1,4 +1,5 @@
 import type { JSONContent } from "@tiptap/core";
+import { isMediaId } from "../media";
 import { articleSchema } from "./extensions";
 import { blockText, isBlockType, languages, safeLink, validBlock } from "./blocks";
 
@@ -61,4 +62,18 @@ export function readAdvancedDocument(value: unknown): ArticleJSON {
 export function documentText(node: JSONContent): string {
   if (node.type && isBlockType(node.type)) return blockText(node.type, node.attrs ?? {});
   return node.text ?? (node.content ?? []).map(documentText).join(node.type === "paragraph" || node.type === "heading" ? "" : "\n");
+}
+
+export function imageBlockIds(document: unknown) {
+  const ids = new Set<string>();
+  function visit(node: JSONContent) {
+    if (node.type === "imageBlock" && isMediaId(node.attrs?.mediaId)) ids.add(node.attrs.mediaId.toLowerCase());
+    node.content?.forEach(visit);
+  }
+  visit(document as JSONContent);
+  return [...ids];
+}
+
+export function editableDocumentVersion(document: ArticleJSON) {
+  return imageBlockIds(document).length ? 3 : 2;
 }

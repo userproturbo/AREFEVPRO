@@ -1,6 +1,6 @@
 "use client";
 import { useId, type KeyboardEvent } from "react";
-import { Plus, Type, CodeXml, Info, Workflow, Sigma, Bot } from "lucide-react";
+import { Plus, Type, CodeXml, Info, Workflow, Sigma, Bot, ImagePlus } from "lucide-react";
 import { blockRegistry } from "@/content/editor/blocks";
 const choices = [
   { type: "paragraph", label: "Текст", description: "Обычный абзац с форматированием", icon: Type },
@@ -8,6 +8,7 @@ const choices = [
   { type: "informationBlock", label: "Информационная карточка", description: "Заметка, совет или предупреждение", icon: Info },
   { type: "diagramBlock", label: "Диаграмма", description: "Схема на языке Mermaid", icon: Workflow },
   { type: "mathBlock", label: "Математическая формула", description: "Формула LaTeX с подписью", icon: Sigma },
+  { type: "imageBlock", label: "Изображение", description: "Из медиатеки, с подписью и альтернативным текстом", icon: ImagePlus },
   { type: "interactiveBlock", label: "Интерактивная демонстрация робота", description: "Учебная демонстрация стабилизации", icon: Bot },
 ];
 export function BlockMenu({ open, onOpen, position, onPosition, onChoose }: {

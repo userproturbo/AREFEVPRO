@@ -21,6 +21,7 @@ import { insertBlock, insertBlocks } from "@/content/editor/commands";
 import type { ArticleJSON } from "@/content/editor/document";
 import { importMarkdown, unsupportedPaste, normalizePastedHTML } from "@/content/editor/import";
 import { BlockView } from "./block-view";
+import { MediaPicker } from "./media-library";
 import { LinkDialog, type LinkSelection } from "./link-dialog";
 
 const shortcuts: Record<string, string> = {
@@ -36,6 +37,9 @@ export function ArticleEditor({ document, onChange }: { document: ArticleJSON; o
   const [link, setLink] = useState<LinkSelection | null>(null);
   const [blockMenuOpen, setBlockMenuOpen] = useState(false);
   const [insertion, setInsertion] = useState<{ doc: ProseMirrorNode; position: number; label: string } | null>(null);
+  const [imageInsertion, setImageInsertion] = useState<{
+    doc: ProseMirrorNode; position?: number; selection: ReturnType<Selection["toJSON"]>;
+  } | null>(null);
   const [pendingDelete, setPendingDelete] = useState<{ doc: ProseMirrorNode; position: number; label: string; table?: boolean; exactNode?: boolean; selection: ReturnType<Selection["toJSON"]> } | null>(null);
   const [deletedDoc, setDeletedDoc] = useState<ProseMirrorNode | null>(null);
   const openInsertion = useCallback((doc: ProseMirrorNode, position: number, label: string) => {
@@ -127,6 +131,12 @@ export function ArticleEditor({ document, onChange }: { document: ArticleJSON; o
     if (!editor) return;
     if (insertion && insertion.doc !== editor.state.doc) {
       setMessage("Документ изменился. Выберите позицию вставки ещё раз."); setBlockMenuOpen(false); setInsertion(null); return;
+    }
+    if (type === "imageBlock") {
+      setImageInsertion({ doc: editor.state.doc, position: insertion?.position, selection: editor.state.selection.toJSON() });
+      setBlockMenuOpen(false);
+      setInsertion(null);
+      return;
     }
     editor.chain().focus().command(({ tr, dispatch }) => {
       if (!dispatch) return true;
@@ -227,6 +237,20 @@ export function ArticleEditor({ document, onChange }: { document: ArticleJSON; o
         setDeletedDoc(null);
       }}><Undo2 size={16} aria-hidden="true" />Отменить удаление</button>
     </div>}
+    {imageInsertion && <MediaPicker onClose={() => setImageInsertion(null)} onChoose={asset => {
+      setImageInsertion(null);
+      if (editor.state.doc !== imageInsertion.doc) {
+        setMessage("Документ изменился. Выберите позицию вставки ещё раз.");
+        return;
+      }
+      const inserted = editor.chain().focus().command(({ tr, dispatch }) => {
+        if (!dispatch) return true;
+        const node = tr.doc.type.schema.nodes.imageBlock.create({ ...blockRegistry.imageBlock.defaults, mediaId: asset.id, alt: asset.alt });
+        if (imageInsertion.position !== undefined) return insertAtBoundary(tr, imageInsertion.position, node);
+        return insertBlock(tr.setSelection(Selection.fromJSON(tr.doc, imageInsertion.selection)), node);
+      }).run();
+      if (!inserted) setMessage("Не удалось вставить изображение в выбранную позицию.");
+    }} />}
     {link && <LinkDialog editor={editor} initial={link} onClose={() => setLink(null)} />}
     {message && <p className="cms-message cms-warning" role="alert">{message}</p>}
     <details className="editor-markdown"><summary>Импорт Markdown</summary>

@@ -19,7 +19,7 @@ test("rich formatting, table and special block registry share a valid schema", (
       { type: "bold" }, { type: "italic" }, { type: "underline" }, { type: "strike" }, { type: "link", attrs: { href: "https://example.test" } },
     ] }] },
     { type: "table", content: [{ type: "tableRow", content: [{ type: "tableCell", content: [{ type: "paragraph" }] }] }] },
-    ...Object.entries(blockRegistry).map(([type, definition]) => ({ type, attrs: definition.defaults })),
+    ...Object.entries(blockRegistry).filter(([type]) => type !== "imageBlock").map(([type, definition]) => ({ type, attrs: definition.defaults })),
     { type: "codeBlock", attrs: { language: "python", filename: "robot.py", lineNumbers: true, version: 1 }, content: [{ type: "text", text: "if True:\n    print('<script>')\n" }] },
   ] };
   assert.deepEqual(readAdvancedDocument(document), document);

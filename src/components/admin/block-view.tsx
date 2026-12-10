@@ -1,5 +1,8 @@
 "use client";
 
+import { useState } from "react";
+import { mediaTextLimit } from "@/content/media";
+import { MediaPicker } from "./media-library";
 import { NodeViewContent, NodeViewWrapper, type NodeViewProps } from "@tiptap/react";
 import { Settings2, SquareMousePointer } from "lucide-react";
 import { blockRegistry, informationKinds, isBlockType, languages } from "@/content/editor/blocks";
@@ -7,6 +10,7 @@ import { IconButton } from "./icon-button";
 import { SpecialBlock } from "@/components/blocks/special";
 
 export function BlockView({ node, editor, getPos, updateAttributes }: NodeViewProps) {
+  const [picking, setPicking] = useState(false);
   const type = node.type.name;
   const title = isBlockType(type) ? blockRegistry[type].title : "Программный код";
 
@@ -26,7 +30,20 @@ export function BlockView({ node, editor, getPos, updateAttributes }: NodeViewPr
       <details className="editor-block-settings">
         <summary><Settings2 size={16} aria-hidden="true" />Настройки блока</summary>
         <div onFocusCapture={selectBlock} onKeyDown={(event) => event.stopPropagation()}>
-          {Object.entries(node.attrs).filter(([key]) => !["version", "component"].includes(key)).map(([key, value]) => {
+          {type === "imageBlock" && <>
+            <button type="button" className="button button-outline" onClick={() => setPicking(true)}>Заменить изображение</button>
+            {picking && <MediaPicker onClose={() => setPicking(false)} onChoose={asset => {
+              updateAttributes({ mediaId: asset.id, alt: asset.alt });
+              setPicking(false);
+            }} />}
+          </>}
+          {Object.entries(node.attrs).filter(([key]) => !["version", "component", "mediaId"].includes(key)).map(([key, value]) => {
+            if (key === "width") return <label key={key}>Ширина изображения
+              <select value={String(value)} onChange={event => updateAttributes({ width: event.target.value })}>
+                <option value="full">По ширине статьи</option>
+                <option value="compact">Компактная</option>
+              </select>
+            </label>;
             if (key === "lineNumbers") return <label key={key} className="editor-checkbox">
               <input type="checkbox" checked={Boolean(value)} onChange={(event) => updateAttributes({ [key]: event.target.checked })} />
               Номера строк
@@ -41,9 +58,9 @@ export function BlockView({ node, editor, getPos, updateAttributes }: NodeViewPr
               <input type="number" min={-30} max={30} value={Number(value)}
                 onChange={(event) => updateAttributes({ initialAngle: Number(event.target.value) })} />
             </label>;
-            const label = { source: "Исходный текст", caption: "Подпись", text: "Текст карточки", filename: "Имя файла" }[key] ?? key;
+            const label = { source: "Исходный текст", alt: "Альтернативный текст изображения", caption: "Подпись", text: "Текст карточки", filename: "Имя файла" }[key] ?? key;
             return <label key={key}>{label}
-              <textarea aria-label={label} rows={key === "source" || key === "text" ? 4 : 1} value={String(value)}
+              <textarea aria-label={label} maxLength={type === "imageBlock" ? mediaTextLimit : undefined} rows={key === "source" || key === "text" ? 4 : 1} value={String(value)}
                 onChange={(event) => updateAttributes({ [key]: event.target.value })} />
             </label>;
           })}

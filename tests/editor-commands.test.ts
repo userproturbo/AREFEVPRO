@@ -10,7 +10,7 @@ import { importMarkdown } from "../src/content/editor/import";
 import { documentText } from "../src/content/editor/document";
 
 const schema = articleSchema();
-const specialNodes = Object.entries(blockRegistry).map(([type, definition]) => schema.nodes[type].create(definition.defaults));
+const specialNodes = Object.entries(blockRegistry).filter(([type]) => type !== "imageBlock").map(([type, definition]) => schema.nodes[type].create(definition.defaults));
 const paragraph = schema.nodes.paragraph.create(null, schema.text("Original paragraph"));
 const code = schema.nodes.codeBlock.create({ language: "cpp", filename: "robot.cpp", lineNumbers: true, version: 1 }, schema.text("int main() {\n    return 0;\n}"));
 

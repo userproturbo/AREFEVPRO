@@ -55,7 +55,11 @@ model Section {
   createdAt    DateTime          @default(now()) @db.Timestamptz(3)
   updatedAt    DateTime          @default(now()) @updatedAt @db.Timestamptz(3)
   publications Publication[]
+  artworkAlt   String            @default("")
+  mediaId      String?           @db.Uuid
+  media        MediaAsset?       @relation(fields: [mediaId], references: [id], onDelete: Restrict)
 
+  @@index([mediaId])
   @@index([visibility, sortOrder, slug])
 }
 
@@ -79,22 +83,28 @@ model Publication {
   updatedAt      DateTime              @default(now()) @updatedAt @db.Timestamptz(3)
   publishedAt    DateTime?             @db.Timestamptz(3)
 
+  mediaId     String?            @db.Uuid
+  media       MediaAsset?        @relation(fields: [mediaId], references: [id], onDelete: Restrict)
+  inlineMedia PublicationMedia[]
+
+  @@index([mediaId])
   @@index([status, visibility, publishedAt])
   @@index([sectionId, status, visibility, publishedAt])
 }
 
 model User {
-  id            String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  email         String     @unique
+  id            String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email         String       @unique
   name          String
-  role          UserRole   @default(USER)
-  status        UserStatus @default(ACTIVE)
-  emailVerified Boolean    @default(false)
+  role          UserRole     @default(USER)
+  status        UserStatus   @default(ACTIVE)
+  emailVerified Boolean      @default(false)
   image         String?
-  createdAt     DateTime   @default(now()) @db.Timestamptz(3)
-  updatedAt     DateTime   @default(now()) @updatedAt @db.Timestamptz(3)
+  createdAt     DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime     @default(now()) @updatedAt @db.Timestamptz(3)
   sessions      Session[]
   accounts      Account[]
+  uploads       MediaAsset[]
 }
 
 model Session {
@@ -149,4 +159,42 @@ model LoginAttempt {
   expiresAt DateTime @db.Timestamptz(3)
 
   @@index([expiresAt])
+}
+
+enum MediaState {
+  READY
+  ARCHIVED
+}
+
+model MediaAsset {
+  id            String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  storageKey    String             @unique @db.Uuid
+  originalName  String
+  mimeType      String
+  size          Int
+  thumbnailSize Int
+  width         Int
+  height        Int
+  checksum      String
+  title         String
+  alt           String
+  uploadedAt    DateTime           @default(now()) @db.Timestamptz(3)
+  uploaderId    String             @db.Uuid
+  uploader      User               @relation(fields: [uploaderId], references: [id], onDelete: Restrict)
+  state         MediaState         @default(READY)
+  sections      Section[]
+  covers        Publication[]
+  uses          PublicationMedia[]
+
+  @@index([state, uploadedAt, id])
+}
+
+model PublicationMedia {
+  publicationId String      @db.Uuid
+  mediaId       String      @db.Uuid
+  publication   Publication @relation(fields: [publicationId], references: [id], onDelete: Cascade)
+  media         MediaAsset  @relation(fields: [mediaId], references: [id], onDelete: Restrict)
+
+  @@id([publicationId, mediaId])
+  @@index([mediaId])
 }

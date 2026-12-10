@@ -1,3 +1,5 @@
+import { isMediaId, mediaTextLimit } from "../media";
+
 export const languages = ["text", "javascript", "typescript", "python", "cpp", "c", "json", "bash", "sql", "css", "html"] as const;
 export const informationKinds = { note: "Заметка", tip: "Совет", important: "Важно", warning: "Предупреждение" };
 export function safeLink(value: unknown): value is string {
@@ -15,13 +17,14 @@ export const blockRegistry = {
   informationBlock: { version: 1, title: "Информация", defaults: { version: 1, kind: "note", text: "Текст заметки" } },
   diagramBlock: { version: 1, title: "Диаграмма", defaults: { version: 1, source: "flowchart LR\n  A[Датчик] --> B[Регулятор]\n  B --> C[Моторы]", caption: "Схема управления" } },
   mathBlock: { version: 1, title: "Формула", defaults: { version: 1, source: "u = K_p e + K_d \\frac{de}{dt}", caption: "Закон коррекции" } },
+  imageBlock: { version: 1, title: "Изображение", defaults: { version: 1, mediaId: "", alt: "", caption: "", width: "full" } },
   interactiveBlock: { version: 1, title: "Балансирующий робот", defaults: { version: 1, component: "balance-robot", initialAngle: 0 } },
 } as const;
 export type BlockType = keyof typeof blockRegistry;
 export function isBlockType(type: string): type is BlockType { return Object.hasOwn(blockRegistry, type); }
 export function blockText(type: BlockType, attrs: Record<string, unknown>) {
   if (type === "interactiveBlock") return "Упрощённая демонстрация стабилизации двухколёсного робота";
-  return [attrs.caption, attrs.text, attrs.source].filter((value) => typeof value === "string").join("\n");
+  return [attrs.caption, attrs.text, attrs.source, attrs.alt].filter((value) => typeof value === "string").join("\n");
 }
 export function validBlock(type: BlockType, attrs: Record<string, unknown>) {
   const definition = blockRegistry[type];
@@ -32,6 +35,9 @@ export function validBlock(type: BlockType, attrs: Record<string, unknown>) {
     case "informationBlock": return typeof attrs.kind === "string" && Object.hasOwn(informationKinds, attrs.kind) && text(attrs.text, 12000);
     case "diagramBlock": return typeof attrs.source === "string" && safeDiagram(attrs.source) && text(attrs.caption, 300);
     case "mathBlock": return text(attrs.source, 4000) && text(attrs.caption, 300);
+    case "imageBlock": return isMediaId(attrs.mediaId) &&
+      text(attrs.alt, mediaTextLimit) && text(attrs.caption, mediaTextLimit) &&
+      (attrs.width === "full" || attrs.width === "compact");
     case "interactiveBlock": return attrs.component === "balance-robot" && typeof attrs.initialAngle === "number" && Number.isFinite(attrs.initialAngle) && Math.abs(attrs.initialAngle) <= 30;
   }
 }

@@ -26,7 +26,7 @@ export default async function SectionPage({ params }: PageProps) {
     <div className="wrap inner-page">
       <Breadcrumb current={section.title} />
       <header className="page-intro section-intro frame">
-        <Image src={section.artwork} alt="" fill className="section-hero-art" />
+        <Image src={section.artwork} alt={section.artworkAlt ?? ""} fill className="section-hero-art" />
         <div className="section-intro-copy">
           <SectionIcon icon={section.icon} size={34} />
           <h1>{section.title}</h1>

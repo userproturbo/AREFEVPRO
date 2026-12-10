@@ -8,7 +8,7 @@ import { blockRegistry } from "../src/content/editor/blocks";
 const initial: JSONContent = { type: "doc", content: [
   { type: "paragraph", content: [{ type: "text", text: "Технологический портал", marks: [{ type: "bold" }] }] },
   { type: "codeBlock", attrs: { language: "cpp", filename: "balance.cpp", lineNumbers: false, version: 1 }, content: [{ type: "text", text: "int main() {\n    return 0;\n}" }] },
-  ...Object.entries(blockRegistry).map(([type, definition]) => ({ type, attrs: definition.defaults })),
+  ...Object.entries(blockRegistry).filter(([type]) => type !== "imageBlock").map(([type, definition]) => ({ type, attrs: definition.defaults })),
   { type: "bulletList", content: [{ type: "listItem", content: [{ type: "paragraph", content: [{ type: "text", text: "Инженерный список" }] }] }] },
   { type: "table", content: [{ type: "tableRow", content: [{ type: "tableCell", attrs: { align: "right", colwidth: [180] }, content: [{ type: "paragraph", content: [{ type: "text", text: "Параметр" }] }] }] }] },
 ] };

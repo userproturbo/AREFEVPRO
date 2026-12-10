@@ -2,20 +2,47 @@
 
 import Image from "next/image";
 import { useState } from "react";
+import { MediaPicker } from "./media-library";
+import { coverMediaId, mediaTextLimit, mediaUrl } from "@/content/media";
 import { artworkOptions, cmsLimits } from "@/content/cms-options";
 
-export function ArtworkField({ name, label, initial = "/art/travel.svg" }: { name: string; label: string; initial?: string }) {
+export function ArtworkField({
+  name, label, initial = "/art/travel.svg", altName, altInitial = "", onMediaChange,
+}: {
+  name: string; label: string; initial?: string; altName: "coverAlt" | "artworkAlt";
+  altInitial?: string; onMediaChange: () => void;
+}) {
   const [source, setSource] = useState(initial);
+  const [alt, setAlt] = useState(altInitial);
+  const [picking, setPicking] = useState(false);
+  const fromLibrary = Boolean(coverMediaId(source));
+  const options = Object.entries(artworkOptions);
   return (
-    <div className="cms-artwork">
-      <label>{label}
-        <select name={name} value={source} onChange={(event) => setSource(event.target.value)} required>
-          {!Object.hasOwn(artworkOptions, initial) && <option value={initial}>Текущее изображение · {initial}</option>}
-          {Object.entries(artworkOptions).map(([path, title]) => <option key={path} value={path}>{title}</option>)}
-        </select>
+    <>
+      <div className="cms-artwork">
+        <label>{label}
+          <select name={name} value={source} onChange={event => setSource(event.target.value)} required>
+            {!Object.hasOwn(artworkOptions, source) && <option value={source}>{fromLibrary ? "Из медиатеки" : "Текущее изображение"}</option>}
+            {options.map(([path, title]) => <option key={path} value={path}>{title}</option>)}
+          </select>
+        </label>
+        <div className="cms-artwork-thumb"><Image src={source} alt="" fill sizes="160px" unoptimized={fromLibrary} /></div>
+        <button type="button" className="button button-outline" onClick={() => setPicking(true)}>
+          {fromLibrary ? "Заменить из медиатеки" : "Выбрать из медиатеки"}
+        </button>
+        {picking && <MediaPicker onClose={() => setPicking(false)} onChoose={asset => {
+          setSource(mediaUrl(asset.id));
+          if (!alt.trim()) setAlt(asset.alt);
+          setPicking(false);
+          onMediaChange();
+        }} />}
+      </div>
+      <label>{altName === "coverAlt" ? "Альтернативный текст обложки" : "Альтернативный текст иллюстрации"}
+        <textarea name={altName} value={alt} onChange={event => setAlt(event.target.value)} rows={3}
+          maxLength={altName === "coverAlt" ? cmsLimits.coverAlt : mediaTextLimit} />
+        {altName === "coverAlt" && <small>Кратко опишите то, что видно на обложке. Текст нужен для публикации.</small>}
       </label>
-      <div className="cms-artwork-thumb"><Image src={source} alt="" fill sizes="160px" /></div>
-    </div>
+    </>
   );
 }
 

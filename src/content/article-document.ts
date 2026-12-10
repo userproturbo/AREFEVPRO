@@ -1,4 +1,4 @@
-import { readAdvancedDocument, documentText } from "./editor/document";
+import { readAdvancedDocument, documentText, editableDocumentVersion } from "./editor/document";
 import type { ArticleJSON } from "./editor/document";
 import type { ContentBlock, Post } from "./model";
 
@@ -114,9 +114,10 @@ function readDocument(value: unknown): ArticleBody {
 }
 
 export function validateArticleDocument(version: unknown, value: unknown): ArticleDocumentValidation {
-  if (version === 2) {
+  if (version === 2 || version === 3) {
     try {
       const doc = readAdvancedDocument(value);
+      if (editableDocumentVersion(doc) !== version) return { ok: false, issue: "invalid_structure" };
       return { ok: true, body: [{ title: "", blocks: [{ type: "paragraph", text: documentText(doc) }] }] };
     } catch { return { ok: false, issue: "invalid_structure" }; }
   }
