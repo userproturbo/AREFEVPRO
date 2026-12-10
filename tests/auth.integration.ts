@@ -3,6 +3,12 @@ import assert from "node:assert/strict";
 import { execFileSync, spawn, type ChildProcess } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
 import { once } from "node:events";
+import { mkdtemp, rm, rename } from "node:fs/promises";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
+import sharp from "sharp";
+import { mediaUploadBytes, mediaUrl, type MediaItem } from "../src/content/media";
+import { blockRegistry } from "../src/content/editor/blocks";
 import { createServer } from "node:net";
 import { after, before, test } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
@@ -31,8 +37,10 @@ const fixtures = {
 let app: ChildProcess | undefined;
 let base: string;
 let appOutput = "";
+let mediaStorage: string;
 
 before(async () => {
+  mediaStorage = await mkdtemp(join(tmpdir(), "arefevpro-media-integration-"));
   execFileSync(process.execPath, ["scripts/build.mjs"], {
     env: {
       ...process.env,
@@ -66,6 +74,8 @@ before(async () => {
       NEXT_TELEMETRY_DISABLED: "1",
       DATABASE_URL: url.toString(),
       AUTH_ORIGIN: origin,
+      MEDIA_STORAGE_DIR: mediaStorage,
+      MEDIA_QUOTA_BYTES: "2147483648",
       AUTH_SECRET: randomBytes(32).toString("hex"),
     },
     stdio: ["ignore", "pipe", "pipe"],
@@ -93,6 +103,7 @@ after(async () => {
     await database.$executeRaw`DROP SCHEMA IF EXISTS ${Prisma.raw(`"${schema}"`)} CASCADE`;
   } finally {
     await database.$disconnect();
+    if (mediaStorage) await rm(mediaStorage, { recursive: true, force: true });
   }
 });
 
@@ -574,7 +585,7 @@ async function runBrowserCheck(check: typeof import("./editor-browser").checkEdi
   await released;
   const browserBase = `http://127.0.0.1:${address.port}`;
   const browserApp = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "--hostname", "127.0.0.1", "--port", String(address.port)], {
-    env: { ...process.env, NODE_ENV: "production", DATABASE_URL: url.toString(), AUTH_ORIGIN: browserBase, AUTH_SECRET: randomBytes(32).toString("hex"), NEXT_TELEMETRY_DISABLED: "1" },
+    env: { ...process.env, NODE_ENV: "production", DATABASE_URL: url.toString(), AUTH_ORIGIN: browserBase, MEDIA_STORAGE_DIR: mediaStorage, MEDIA_QUOTA_BYTES: "2147483648", AUTH_SECRET: randomBytes(32).toString("hex"), NEXT_TELEMETRY_DISABLED: "1" },
     stdio: "ignore",
   });
   try {
@@ -620,4 +631,226 @@ test("nested table deletion preserves quotes, lists, outer cells, surrounding co
 
 test("keyboard deletion targets exact nested nodes and preserves containers, history, snapshots and saved JSON", { timeout: 180_000 }, async () => {
   await runBrowserCheck((await import("./editor-keyboard-browser")).checkKeyboardDeletion);
+});
+
+test("media upload enforces owner, origin, type and resource limits and serves only safe processed variants", async () => {
+  const owner = sessionCookie(await signIn(fixtures.OWNER.email));
+  const editor = sessionCookie(await signIn(fixtures.EDITOR.email));
+  const user = sessionCookie(await signIn(fixtures.USER.email));
+  const image = sharp({ create: { width: 72, height: 48, channels: 3, background: "#ff811f" } });
+  const jpeg = await image.clone().jpeg().toBuffer();
+  function upload(input: Buffer, cookie: string, from = origin, extra = {}) {
+    return fetch(base + "/api/admin/media", {
+      method: "POST", headers: { origin: from, cookie, "content-type": "application/octet-stream", "x-file-name": encodeURIComponent("../Медиа-тест.jpg"), ...extra },
+      body: new Uint8Array(input),
+    });
+  }
+  for (const cookie of ["", user, editor]) {
+    assert.equal((await upload(jpeg, cookie)).status, 403);
+    assert.equal((await page("/api/admin/media", cookie)).status, 403);
+    assert.equal((await mediaMutation({ action: "archive", id: randomUUID() }, cookie)).status, 403);
+  }
+  assert.equal((await upload(jpeg, owner, "https://other.example.test")).status, 403);
+  assert.equal((await mediaMutation({ action: "archive", id: randomUUID() }, owner, "https://other.example.test")).status, 403);
+  assert.equal((await upload(jpeg, owner, origin, { "content-type": "image/jpeg" })).status, 415);
+  assert.equal((await upload(Buffer.from("<html>wrong format</html>"), owner)).status, 422);
+  assert.equal((await upload(jpeg.subarray(0, 25), owner)).status, 422);
+  assert.equal((await upload(Buffer.alloc(mediaUploadBytes + 1), owner)).status, 413);
+  for (const format of ["jpeg", "png", "webp"] as const) {
+    const response = await upload(await image.clone().toFormat(format).toBuffer(), owner);
+    assert.equal(response.status, 201);
+    const media: MediaItem = await response.json();
+    assert.equal(media.originalName, "Медиа-тест.jpg");
+    assert.equal(media.isPublic, false);
+    assert.equal(media.width, 72);
+    assert.equal(media.height, 48);
+    for (const variant of ["image", "thumbnail"] as const) {
+      const path = mediaUrl(media.id, variant);
+      await assertMedia(path, "", 404);
+      await assertMedia(path, user, 404);
+      await assertMedia(path, editor, 404);
+      await assertMedia(path, owner, 200);
+    }
+    assert.equal((await page(mediaUrl(randomUUID()), owner)).status, 404);
+    assert.equal((await page(`/media/${media.id}/original`, owner)).status, 404);
+  }
+  const assets = await (await page("/api/admin/media?q=Медиа-тест", owner)).json();
+  assert.equal(assets.items.length, 3);
+  assert.doesNotMatch(JSON.stringify(assets), /storageKey|uploaderId|checksum/);
+  assert.equal((await auth("sign-out", { cookie: owner })).status, 200);
+  await assertMedia(mediaUrl(assets.items[0].id), owner, 404);
+});
+
+function mediaMutation(data: object, cookie: string, from = origin) {
+  return fetch(base + "/api/admin/media", {
+    method: "PATCH", headers: { origin: from, cookie, "content-type": "application/json" }, body: JSON.stringify(data),
+  });
+}
+
+async function assertMedia(path: string, cookie: string, status: number) {
+  for (const method of ["GET", "HEAD"]) {
+    const response = await fetch(base + path, { method, headers: { cookie, "if-none-match": "*" } });
+    assert.equal(response.status, status);
+    assert.equal(response.headers.get("cache-control"), "private, no-store");
+    if (status === 200) {
+      assert.equal(response.headers.get("content-type"), "image/webp");
+      assert.equal(response.headers.get("x-content-type-options"), "nosniff");
+      if (method === "GET") assert.equal((await sharp(Buffer.from(await response.arrayBuffer())).metadata()).format, "webp");
+      else assert.equal((await response.arrayBuffer()).byteLength, 0);
+    }
+  }
+}
+
+async function fixtureMedia(cookie: string) {
+  const png = await sharp({ create: { width: 120, height: 80, channels: 4, background: "#ff811fa0" } }).png().toBuffer();
+  const response = await fetch(base + "/api/admin/media", {
+    method: "POST", headers: { cookie, origin, "content-type": "application/octet-stream", "x-file-name": "media-fixture.png" },
+    body: new Uint8Array(png),
+  });
+  assert.equal(response.status, 201);
+  return (await response.json()) as MediaItem;
+}
+
+test("links, visibility, missing files, revision conflicts and concurrent archiving keep media private and consistent", async () => {
+  // Earlier auth scenarios consume the five-attempt email bucket on a full run.
+  await database.loginAttempt.updateMany({ where: { key: { not: "global" } }, data: { expiresAt: new Date(0) } });
+  const owner = sessionCookie(await signIn(fixtures.OWNER.email));
+  const cover = await fixtureMedia(owner);
+  const inline = await fixtureMedia(owner);
+  const coverSrc = mediaUrl(cover.id);
+  const inlinePath = mediaUrl(inline.id, "thumbnail");
+  const sectionFields = { title: "Тест медиа в разделе", slug: "media-visibility", description: "Медиа", icon: "folder", artwork: coverSrc, artworkAlt: "Alt раздела", sortOrder: 20 };
+  const sectionId = await successfulWrite(await cms({ action: "create-section", ...sectionFields, visibility: "HIDDEN" }, owner));
+  const imageBlock = { type: "imageBlock", attrs: { ...blockRegistry.imageBlock.defaults, mediaId: inline.id, caption: "media-inline-search-marker", alt: "Alt статьи" } };
+  const fields = {
+    title: "Media visibility test", slug: "media-visibility-article", summary: "Media fixture", sectionId,
+    coverSrc, coverAlt: "Alt обложки", contentVersion: 3, content: { type: "doc", content: [imageBlock, imageBlock] }, visibility: "PRIVATE",
+  };
+  assert.equal((await cms({ action: "create-post", ...fields, coverSrc: "https://example.test/cover.png" }, owner)).status, 400);
+  assert.equal((await cms({ action: "create-post", ...fields, coverSrc: mediaUrl(randomUUID()) }, owner)).status, 400);
+  const id = await successfulWrite(await cms({ action: "create-post", ...fields }, owner));
+  assert.equal(await database.publicationMedia.count({ where: { publicationId: id } }), 2);
+  assert.equal((await database.publication.findUniqueOrThrow({ where: { id } })).coverSrc, "/art/travel-cover.webp");
+  assert.equal((await database.section.findUniqueOrThrow({ where: { id: sectionId } })).artwork, "/art/travel.svg");
+  assert.equal((await mediaMutation({ action: "archive", id: inline.id }, owner)).status, 409);
+  await assertMedia(coverSrc, "", 404);
+  await assertMedia(inlinePath, "", 404);
+  assert.equal((await page(`/_next/image?url=${encodeURIComponent(inlinePath)}&w=640&q=75`, owner)).status, 404);
+  assert.doesNotMatch(await (await page("/search?q=media-inline-search-marker")).text(), /Media visibility test/);
+  assert.match(await (await page(`/admin/posts/${id}/preview`, owner)).text(), /media-inline-search-marker/);
+  await successfulWrite(await cms({ action: "update-section", id: sectionId, revision: 0, ...sectionFields, visibility: "PUBLIC" }, owner));
+  await assertMedia(coverSrc, "", 200);
+  await assertMedia(inlinePath, "", 404);
+  await successfulWrite(await cms({ action: "publish", id, revision: 0, confirmed: true }, owner));
+  await assertMedia(inlinePath, "", 200);
+  assert.match(await (await page("/search?q=media-inline-search-marker")).text(), /Media visibility test/);
+  assert.match(await (await page("/posts/media-visibility-article")).text(), /Alt обложки/);
+  assert.equal((await mediaMutation({ action: "edit", id: cover.id, title: "Обновлённое имя", alt: "private-library-marker" }, owner)).status, 200);
+  assert.doesNotMatch(await (await page("/search?q=private-library-marker")).text(), /Media visibility test/);
+  assert.equal((await database.publication.findUniqueOrThrow({ where: { id } })).coverAlt, "Alt обложки");
+  assert.equal((await cms({ action: "update-post", id, revision: 0, ...fields }, owner)).status, 409);
+  await database.publication.update({ where: { id }, data: { publishedAt: new Date("2099-01-01") } });
+  await assertMedia(inlinePath, "", 404);
+  await database.publication.update({ where: { id }, data: { publishedAt: new Date("2020-01-01") } });
+  await successfulWrite(await cms({ action: "update-section", id: sectionId, revision: 1, ...sectionFields, visibility: "HIDDEN" }, owner));
+  await assertMedia(inlinePath, "", 404);
+  await assertMedia(coverSrc, "", 404);
+  await successfulWrite(await cms({ action: "update-section", id: sectionId, revision: 2, ...sectionFields, visibility: "PUBLIC" }, owner));
+  const secondId = await successfulWrite(await cms({ action: "create-post", ...fields, slug: "media-visibility-reuse" }, owner));
+  await successfulWrite(await cms({ action: "publish", id: secondId, revision: 0, confirmed: true }, owner));
+  await successfulWrite(await cms({ action: "unpublish", id, revision: 1, confirmed: true }, owner));
+  await assertMedia(coverSrc, "", 200);
+  await assertMedia(inlinePath, "", 200);
+  await successfulWrite(await cms({ action: "unpublish", id: secondId, revision: 1, confirmed: true }, owner));
+  await assertMedia(inlinePath, "", 404);
+  await successfulWrite(await cms({ action: "update-section", id: sectionId, revision: 3, ...sectionFields, artwork: "/art/travel.svg", artworkAlt: "", visibility: "PUBLIC" }, owner));
+  await assertMedia(coverSrc, "", 404);
+  const { storageKey } = await database.mediaAsset.findUniqueOrThrow({ where: { id: cover.id } });
+  const missing = join(mediaStorage, `${storageKey}.image.webp`);
+  await rename(missing, missing + ".temporary");
+  try {
+    await assertMedia(coverSrc, owner, 404);
+    assert.equal((await cms({ action: "update-post", id, revision: 2, ...fields }, owner)).status, 409);
+  } finally { await rename(missing + ".temporary", missing); }
+
+  const racing = await fixtureMedia(owner);
+  const [archive, use] = await Promise.all([
+    mediaMutation({ action: "archive", id: racing.id }, owner),
+    cms({ action: "update-post", id, revision: 2, ...fields, coverSrc: mediaUrl(racing.id) }, owner),
+  ]);
+  assert.ok(archive.status === 200 && use.status === 400 || archive.status === 409 && use.status === 200);
+  const saved = await database.publication.findUniqueOrThrow({ where: { id } });
+  assert.equal(saved.mediaId === racing.id, use.ok);
+  const asset = await database.mediaAsset.findUniqueOrThrow({ where: { id: racing.id } });
+  assert.equal(asset.state, archive.ok ? "ARCHIVED" : "READY");
+});
+
+test("storage outage allows removing public access while preserving references and rejecting new links", async () => {
+  await database.loginAttempt.updateMany({ where: { key: { not: "global" } }, data: { expiresAt: new Date(0) } });
+  const owner = sessionCookie(await signIn(fixtures.OWNER.email));
+  const cover = await fixtureMedia(owner);
+  const inline = await fixtureMedia(owner);
+  const sectionFields = {
+    title: "Storage outage", slug: "media-outage", description: "Test fixture",
+    icon: "folder", artwork: mediaUrl(cover.id), artworkAlt: "Alt", sortOrder: 20,
+  };
+  const sectionId = await successfulWrite(await cms({ action: "create-section", ...sectionFields, visibility: "HIDDEN" }, owner));
+  await successfulWrite(await cms({ action: "update-section", id: sectionId, revision: 0, ...sectionFields, visibility: "PUBLIC" }, owner));
+  const fields = {
+    title: "Storage outage", slug: "media-outage-post", summary: "Test fixture", sectionId,
+    coverSrc: mediaUrl(cover.id), coverAlt: "Alt", contentVersion: 3, visibility: "PRIVATE",
+    content: { type: "doc", content: [{
+      type: "imageBlock", attrs: { ...blockRegistry.imageBlock.defaults, mediaId: inline.id, alt: "Illustration" },
+    }] },
+  };
+  const postId = await successfulWrite(await cms({ action: "create-post", ...fields }, owner));
+  await successfulWrite(await cms({ action: "publish", id: postId, revision: 0, confirmed: true }, owner));
+  const publicSection = await database.section.findFirstOrThrow({ where: { visibility: "PUBLIC", id: { not: sectionId } } });
+  const draftId = await successfulWrite(await cms({
+    action: "create-post", ...fields, sectionId: publicSection.id, slug: "media-outage-draft",
+  }, owner));
+  const before = await database.publication.findUniqueOrThrow({ where: { id: postId } });
+  const beforeLinks = await database.publicationMedia.findMany({ where: { publicationId: postId }, orderBy: { mediaId: "asc" } });
+  assert.equal(beforeLinks.length, 2);
+  await assertMedia(mediaUrl(cover.id), "", 200);
+  await assertMedia(mediaUrl(inline.id, "thumbnail"), "", 200);
+
+  const offline = mediaStorage + ".offline";
+  await rename(mediaStorage, offline);
+  try {
+    await successfulWrite(await cms({ action: "unpublish", id: postId, revision: 1, confirmed: true }, owner));
+    assert.equal((await cms({
+      action: "update-section", id: sectionId, revision: 1, ...sectionFields,
+      artwork: mediaUrl(inline.id), visibility: "HIDDEN",
+    }, owner)).status, 409);
+    await successfulWrite(await cms({
+      action: "update-section", id: sectionId, revision: 1, ...sectionFields, visibility: "HIDDEN",
+    }, owner));
+    assert.equal((await cms({
+      action: "update-section", id: sectionId, revision: 2, ...sectionFields, visibility: "PUBLIC",
+    }, owner)).status, 409);
+    assert.equal((await cms({ action: "publish", id: draftId, revision: 0, confirmed: true }, owner)).status, 409);
+  } finally { await rename(offline, mediaStorage); }
+
+  const section = await database.section.findUniqueOrThrow({ where: { id: sectionId } });
+  assert.equal(section.visibility, "HIDDEN");
+  assert.equal(section.mediaId, cover.id);
+  assert.equal(section.revision, 2);
+  const after = await database.publication.findUniqueOrThrow({ where: { id: postId } });
+  assert.equal(after.status, "DRAFT");
+  assert.equal(after.visibility, "PRIVATE");
+  assert.equal(after.revision, 2);
+  assert.equal(after.mediaId, before.mediaId);
+  assert.equal(after.slug, before.slug);
+  assert.deepEqual(after.content, before.content);
+  assert.deepEqual(await database.publicationMedia.findMany({
+    where: { publicationId: postId }, orderBy: { mediaId: "asc" },
+  }), beforeLinks);
+  assert.equal((await database.publication.findUniqueOrThrow({ where: { id: draftId } })).revision, 0);
+  await assertMedia(mediaUrl(cover.id), "", 404);
+  await assertMedia(mediaUrl(inline.id, "thumbnail"), "", 404);
+});
+
+test("media library and ImageBlock support cover picking, upload, moves, history, autosave and publication at six widths", { timeout: 180_000 }, async () => {
+  await runBrowserCheck((await import("./media-browser")).checkMediaInBrowser);
 });

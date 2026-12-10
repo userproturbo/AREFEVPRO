@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
-import { LayoutDashboard, FileText, FileClock, Layers, UserRound, PanelLeftClose, PanelLeftOpen, Menu, ChevronDown } from "lucide-react";
+import { LayoutDashboard, Images, FileText, FileClock, Layers, UserRound, PanelLeftClose, PanelLeftOpen, Menu, ChevronDown } from "lucide-react";
 import { IconButton } from "./icon-button";
 const key = "arefevpro:admin-nav-collapsed";
 let memory = false;
@@ -16,6 +16,7 @@ const navigation = [
   { href: "/admin/posts", label: "Публикации", icon: FileText },
   { href: "/admin/posts?status=DRAFT", label: "Черновики", icon: FileClock },
   { href: "/admin/sections", label: "Тематические разделы", icon: Layers },
+  { href: "/admin/media", label: "Медиатека", icon: Images },
 ];
 export function AdminNavigation({ active }: { active: string }) {
   const collapsed = useSyncExternalStore(subscribe, snapshot, () => false);

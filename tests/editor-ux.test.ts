@@ -12,7 +12,7 @@ const p = (text: string) => schema.nodes.paragraph.create(null, text ? schema.te
 const nodes = [
   p("Formatted paragraph"),
   schema.nodes.codeBlock.create({ language: "cpp", filename: "balance.cpp", lineNumbers: false, version: 1 }, schema.text("int main() {\n    return 0;\n}")),
-  ...Object.entries(blockRegistry).map(([type, definition]) => schema.nodes[type].create(definition.defaults)),
+  ...Object.entries(blockRegistry).filter(([type]) => type !== "imageBlock").map(([type, definition]) => schema.nodes[type].create(definition.defaults)),
   schema.nodes.bulletList.create(null, [schema.nodes.listItem.create(null, [p("List text"), p("Second paragraph")])]),
   schema.nodes.table.create(null, [schema.nodes.tableRow.create(null, [schema.nodes.tableCell.create({ colwidth: [180], align: "right" }, p("Cell text"))])]),
 ];

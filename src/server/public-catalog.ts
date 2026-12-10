@@ -1,3 +1,5 @@
+import { artworkSource } from "../content/media";
+import { publicPosts } from "./public-posts";
 import { tryEditableDocument, validateArticleDocument } from "../content/article-document";
 import type { Post, PostSummary, Section } from "../content/model";
 import type { Prisma, PrismaClient } from "../generated/prisma/client";
@@ -8,6 +10,8 @@ const sectionFields = {
   description: true,
   icon: true,
   artwork: true,
+  artworkAlt: true,
+  mediaId: true,
 } satisfies Prisma.SectionSelect;
 
 const postSummaryFields = {
@@ -17,6 +21,7 @@ const postSummaryFields = {
   publishedAt: true,
   coverSrc: true,
   coverAlt: true,
+  mediaId: true,
   section: { select: { slug: true } },
 } satisfies Prisma.PublicationSelect;
 
@@ -24,15 +29,6 @@ const postOrder = [{ publishedAt: "desc" }, { slug: "asc" }] satisfies Prisma.Pu
 const documentFields = { id: true, content: true, contentVersion: true } satisfies Prisma.PublicationSelect;
 type PostRow = Prisma.PublicationGetPayload<{ select: typeof postSummaryFields }>;
 type DocumentRow = Prisma.PublicationGetPayload<{ select: typeof documentFields }>;
-
-function publicPosts(sectionSlug?: string): Prisma.PublicationWhereInput {
-  return {
-    status: "PUBLISHED",
-    visibility: "PUBLIC",
-    publishedAt: { lte: new Date() },
-    section: { visibility: "PUBLIC", ...(sectionSlug && { slug: sectionSlug }) },
-  };
-}
 
 function summarize(row: PostRow): PostSummary {
   if (!row.publishedAt) throw new Error("A public publication must have a publication date.");
@@ -43,7 +39,7 @@ function summarize(row: PostRow): PostSummary {
     summary: row.summary,
     section: row.section.slug,
     publishedOn: row.publishedAt.toISOString().slice(0, 10) as PostSummary["publishedOn"],
-    cover: { src: row.coverSrc, alt: row.coverAlt },
+    cover: { src: artworkSource(row.coverSrc, row.mediaId), alt: row.coverAlt },
   };
 }
 
@@ -70,18 +66,22 @@ function searchableText(row: PostRow & { section: { title: string } }, body: Pos
 export function createPublicCatalog(database: () => PrismaClient) {
   return {
     async getSections(): Promise<Section[]> {
-      return database().section.findMany({
+      const rows = await database().section.findMany({
         where: { visibility: "PUBLIC" },
         select: sectionFields,
         orderBy: [{ sortOrder: "asc" }, { slug: "asc" }],
       });
+      return rows.map(({ mediaId, ...row }) => ({ ...row, artwork: artworkSource(row.artwork, mediaId) }));
     },
 
     async getSection(slug: string): Promise<Section | null> {
-      return database().section.findUnique({
+      const row = await database().section.findUnique({
         where: { slug, visibility: "PUBLIC" },
         select: sectionFields,
       });
+      if (!row) return null;
+      const { mediaId, ...section } = row;
+      return { ...section, artwork: artworkSource(section.artwork, mediaId) };
     },
 
     async getPosts(sectionSlug?: string): Promise<PostSummary[]> {

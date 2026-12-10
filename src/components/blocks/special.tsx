@@ -1,4 +1,6 @@
 "use client";
+import Image from "next/image";
+import { mediaUrl } from "@/content/media";
 import katex from "katex";
 import { blockRegistry, informationKinds, validBlock, type BlockType } from "@/content/editor/blocks";
 import { BalanceRobot } from "./robot";
@@ -17,6 +19,10 @@ export function SpecialBlock({ type, attrs }: { type: BlockType; attrs: Record<s
       catch { return <figure><figcaption>{String(attrs.caption)}</figcaption><pre>{String(attrs.source)}</pre><p>Формула содержит неподдерживаемый синтаксис.</p></figure>; }
       return <figure className="math-block"><figcaption>{String(attrs.caption)}</figcaption><div dangerouslySetInnerHTML={{ __html: html }} /></figure>;
     }
+    case "imageBlock": return <figure className="article-image-block" data-width={String(attrs.width)}>
+      <Image src={mediaUrl(String(attrs.mediaId))} alt={String(attrs.alt)} width={2560} height={2560} unoptimized />
+      {attrs.caption ? <figcaption>{String(attrs.caption)}</figcaption> : null}
+    </figure>;
     case "interactiveBlock": return <BalanceRobot initialAngle={Number(attrs.initialAngle)} />;
   }
 }

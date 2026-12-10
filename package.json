@@ -1,6 +1,6 @@
 {
   "name": "arefevpro",
-  "version": "0.1.0-e",
+  "version": "0.1.0-f",
   "private": true,
   "type": "module",
   "engines": {
@@ -19,6 +19,7 @@
     "auth:create-owner": "node --import tsx prisma/create-auth-user.ts owner",
     "auth:create-test-user": "node --import tsx prisma/create-auth-user.ts test",
     "test": "node --import tsx --test tests/*.test.ts",
+    "media:diagnose": "node --import tsx scripts/media-diagnose.ts",
     "test:integration": "node --import tsx --test tests/*.integration.ts"
   },
   "dependencies": {
@@ -45,6 +46,7 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "server-only": "0.0.1",
+    "sharp": "0.35.6",
     "shiki": "4.6.1"
   },
   "devDependencies": {

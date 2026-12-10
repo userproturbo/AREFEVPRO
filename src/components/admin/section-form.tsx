@@ -16,6 +16,7 @@ type Section = {
   description: string;
   icon: SectionIcon;
   artwork: string;
+  artworkAlt: string;
   sortOrder: number;
   visibility: keyof typeof sectionVisibility;
 };
@@ -35,6 +36,7 @@ export function SectionForm({ section, result }: { section?: Section; result?: s
       description: formString(data, "description"),
       icon: formString(data, "icon"),
       artwork: formString(data, "artwork"),
+      artworkAlt: formString(data, "artworkAlt"),
       sortOrder: Number(data.get("sortOrder")),
       visibility: section ? formString(data, "visibility") : "HIDDEN",
     }, section ? "saved" : "created");
@@ -61,7 +63,8 @@ export function SectionForm({ section, result }: { section?: Section; result?: s
             <input type="number" name="sortOrder" defaultValue={section?.sortOrder ?? 0} min={-2147483648} max={2147483647} required />
             <small>Разделы с меньшим числом идут первыми.</small>
           </label>
-          <ArtworkField name="artwork" label="Иллюстрация" initial={section?.artwork} />
+          <ArtworkField name="artwork" label="Иллюстрация" initial={section?.artwork}
+            altName="artworkAlt" altInitial={section?.artworkAlt} onMediaChange={form.markDirty} />
           <label>Видимость
             <select name="visibility" defaultValue={section?.visibility ?? "HIDDEN"} disabled={!section}>
               {Object.entries(sectionVisibility).map(([value, name]) => <option key={value} value={value}>{name}</option>)}

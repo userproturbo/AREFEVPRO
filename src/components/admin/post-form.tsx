@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { type FormEvent, useEffect, useRef, useState } from "react";
-import type { ArticleJSON } from "@/content/editor/document";
+import { editableDocumentVersion, type ArticleJSON } from "@/content/editor/document";
 import { cmsLimits, postStatus, postVisibility, sectionVisibility } from "@/content/cms-options";
 import { ArticleEditor } from "./article-editor";
 import { ArtworkField, FormFeedback, SaveConfirmation, SlugField } from "./form-fields";
@@ -61,7 +61,7 @@ export function PostForm({ post, sections, result }: { post?: Post; sections: Se
           method: "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             action: "update-post", autosave: true, id: post.id, revision: revision.current,
-            contentVersion: 2, content: document, visibility: "PRIVATE", sectionId,
+            contentVersion: editableDocumentVersion(document), content: document, visibility: "PRIVATE", sectionId,
             ...Object.fromEntries(["title","slug","summary","coverSrc","coverAlt"].map((key) => [key, formString(data, key)])),
           }),
         });
@@ -119,7 +119,7 @@ export function PostForm({ post, sections, result }: { post?: Post; sections: Se
       action: post ? "update-post" : "create-post",
       id: post?.id,
       revision: revision.current,
-      contentVersion: 2,
+      contentVersion: editableDocumentVersion(document),
       title: formString(data, "title"),
       slug: formString(data, "slug"),
       summary: formString(data, "summary"),
@@ -174,11 +174,8 @@ export function PostForm({ post, sections, result }: { post?: Post; sections: Se
               </select>
               {post?.visibility !== "PUBLIC" && <small>Публичная видимость включается при публикации.</small>}
             </label>
-            <ArtworkField name="coverSrc" label="Обложка" initial={post?.coverSrc ?? "/art/travel-cover.webp"} />
-            <label>Альтернативный текст обложки
-              <textarea name="coverAlt" defaultValue={post?.coverAlt} rows={3} maxLength={cmsLimits.coverAlt} />
-              <small>Кратко опишите то, что видно на обложке. Текст нужен для публикации.</small>
-            </label>
+            <ArtworkField name="coverSrc" label="Обложка" initial={post?.coverSrc ?? "/art/travel-cover.webp"}
+              altName="coverAlt" altInitial={post?.coverAlt} onMediaChange={markChanged} />
           </div>
           <ArticleEditor document={document} onChange={(next) => {
             setDocument(next);

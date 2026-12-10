@@ -95,5 +95,5 @@ export function deleteBlock(tr: Transaction, position: number) {
 export const blockTitles: Record<string, string> = {
   paragraph: "Текст", heading: "Заголовок", bulletList: "Маркированный список", orderedList: "Нумерованный список",
   blockquote: "Цитата", horizontalRule: "Разделитель", table: "Таблица", codeBlock: "Программный код",
-  informationBlock: "Информационная карточка", diagramBlock: "Диаграмма", mathBlock: "Математическая формула", interactiveBlock: "Интерактивная демонстрация робота",
+  informationBlock: "Информационная карточка", diagramBlock: "Диаграмма", mathBlock: "Математическая формула", interactiveBlock: "Интерактивная демонстрация робота", imageBlock: "Изображение",
 };

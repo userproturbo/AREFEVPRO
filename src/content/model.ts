@@ -6,6 +6,7 @@ export interface Section {
   readonly description: string;
   readonly icon: SectionIcon;
   readonly artwork: string;
+  readonly artworkAlt?: string;
 }
 
 export interface Cover {

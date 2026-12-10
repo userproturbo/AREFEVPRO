@@ -11,7 +11,7 @@ export async function checkKeyboardDeletion({ base, cookie, database }: { base: 
   const schema = articleSchema();
   const p = (text: string): JSONContent => ({ type: "paragraph", content: [{ type: "text", text, marks: [{ type: "bold" }] }] });
   const table: JSONContent = { type: "table", content: [{ type: "tableRow", content: [{ type: "tableCell", attrs: { align: "right", colwidth: [180] }, content: [p("Cell")] }] }] };
-  const targets: JSONContent[] = [table, { type: "codeBlock", attrs: { language: "cpp", filename: "selected.cpp", lineNumbers: false }, content: [{ type: "text", text: "int selected = 1;" }] }, ...Object.entries(blockRegistry).map(([type, definition]) => ({ type, attrs: definition.defaults }))];
+  const targets: JSONContent[] = [table, { type: "codeBlock", attrs: { language: "cpp", filename: "selected.cpp", lineNumbers: false }, content: [{ type: "text", text: "int selected = 1;" }] }, ...Object.entries(blockRegistry).filter(([type]) => type !== "imageBlock").map(([type, definition]) => ({ type, attrs: definition.defaults }))];
   const wrap = (children: JSONContent[], index: number): JSONContent => index % 3 === 0 ? { type: "blockquote", content: children } : index % 3 === 1 ? { type: "orderedList", attrs: { start: 5 }, content: [{ type: "listItem", content: children }] } : { type: "table", content: [{ type: "tableRow", content: [{ type: "tableCell", attrs: { align: "center", colwidth: [240] }, content: children }] }] };
   const browser = await chromium.launch({ executablePath: process.env.BROWSER_EXECUTABLE_PATH || (process.platform === "darwin" ? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" : undefined), headless: true });
   const context = await browser.newContext();
