@@ -851,6 +851,114 @@ test("storage outage allows removing public access while preserving references a
   await assertMedia(mediaUrl(inline.id, "thumbnail"), "", 404);
 });
 
+test("P2.1: reopening a section validates both variants of its public publications", async () => {
+  await database.loginAttempt.updateMany({ where: { key: { not: "global" } }, data: { expiresAt: new Date(0) } });
+  const owner = sessionCookie(await signIn(fixtures.OWNER.email));
+  const image = await fixtureMedia(owner);
+  const cover = await fixtureMedia(owner);
+  const sectionFields = {
+    title: "Reopen fixture", slug: "media-reopen", description: "Test fixture",
+    icon: "folder", artwork: "/art/travel.svg", artworkAlt: "", sortOrder: 20,
+  };
+  const sectionId = await successfulWrite(await cms({ action: "create-section", ...sectionFields, visibility: "HIDDEN" }, owner));
+  await successfulWrite(await cms({ action: "update-section", id: sectionId, revision: 0, ...sectionFields, visibility: "PUBLIC" }, owner));
+  const postId = await successfulWrite(await cms({
+    action: "create-post", title: "Reopen media", slug: "media-reopen-post", summary: "Test fixture", sectionId,
+    coverSrc: mediaUrl(cover.id), coverAlt: "Alt", contentVersion: 3, visibility: "PRIVATE",
+    content: { type: "doc", content: [{
+      type: "imageBlock", attrs: { ...blockRegistry.imageBlock.defaults, mediaId: image.id, alt: "Illustration" },
+    }] },
+  }, owner));
+  await successfulWrite(await cms({ action: "publish", id: postId, revision: 0, confirmed: true }, owner));
+  const post = await database.publication.findUniqueOrThrow({ where: { id: postId } });
+  const links = await database.publicationMedia.findMany({ where: { publicationId: postId }, orderBy: { mediaId: "asc" } });
+  const guestPaths = [mediaUrl(image.id), mediaUrl(image.id, "thumbnail"), mediaUrl(cover.id), mediaUrl(cover.id, "thumbnail")];
+  const reopen = { action: "update-section", id: sectionId, revision: 2, ...sectionFields, visibility: "PUBLIC" };
+
+  for (const [mediaId, variant] of [[image.id, "thumbnail"], [cover.id, "image"]] as const) {
+    const { storageKey } = await database.mediaAsset.findUniqueOrThrow({ where: { id: mediaId } });
+    const file = join(mediaStorage, `${storageKey}.${variant}.webp`);
+    await rename(file, file + ".offline");
+    try {
+      if (variant === "thumbnail") {
+        await successfulWrite(await cms({ ...reopen, revision: 1, visibility: "HIDDEN" }, owner));
+      }
+      const result = await cms(reopen, owner);
+      assert.equal(result.status, 409);
+      assert.match((await result.json()).error, /изображени|медиахранилище/i);
+      const section = await database.section.findUniqueOrThrow({ where: { id: sectionId } });
+      assert.equal(section.visibility, "HIDDEN");
+      assert.equal(section.revision, 2);
+    } finally { await rename(file + ".offline", file); }
+    for (const path of guestPaths) await assertMedia(path, "", 404);
+  }
+
+  await successfulWrite(await cms(reopen, owner));
+  for (const path of guestPaths) await assertMedia(path, "", 200);
+  assert.equal((await database.section.findUniqueOrThrow({ where: { id: sectionId } })).revision, 3);
+  assert.deepEqual(await database.publication.findUniqueOrThrow({ where: { id: postId } }), post);
+  assert.deepEqual(await database.publicationMedia.findMany({ where: { publicationId: postId }, orderBy: { mediaId: "asc" } }), links);
+
+  await successfulWrite(await cms({ ...reopen, revision: 3, visibility: "HIDDEN" }, owner));
+  const offline = mediaStorage + ".offline";
+  await rename(mediaStorage, offline);
+  try {
+    const [opening, withdrawal] = await Promise.all([
+      cms({ ...reopen, revision: 4 }, owner),
+      cms({ action: "unpublish", id: postId, revision: post.revision, confirmed: true }, owner),
+    ]);
+    await successfulWrite(withdrawal);
+    assert.ok(opening.status === 200 || opening.status === 409);
+    const section = await database.section.findUniqueOrThrow({ where: { id: sectionId } });
+    assert.equal(section.visibility, opening.ok ? "PUBLIC" : "HIDDEN");
+    assert.equal(section.revision, opening.ok ? 5 : 4);
+  } finally { await rename(offline, mediaStorage); }
+  for (const path of guestPaths) await assertMedia(path, "", 404);
+});
+
+test("P2.2: a published post can be made private while its existing files are unavailable", async () => {
+  await database.loginAttempt.updateMany({ where: { key: { not: "global" } }, data: { expiresAt: new Date(0) } });
+  const owner = sessionCookie(await signIn(fixtures.OWNER.email));
+  const cover = await fixtureMedia(owner);
+  const image = await fixtureMedia(owner);
+  const added = await fixtureMedia(owner);
+  const section = await database.section.findFirstOrThrow({ where: { visibility: "PUBLIC" } });
+  const fields = {
+    title: "Visibility outage", slug: "media-private-outage", summary: "Test fixture", sectionId: section.id,
+    coverSrc: mediaUrl(cover.id), coverAlt: "Existing cover", contentVersion: 3, visibility: "PRIVATE",
+    content: { type: "doc", content: [{
+      type: "imageBlock", attrs: { ...blockRegistry.imageBlock.defaults, mediaId: image.id, alt: "Illustration" },
+    }] },
+  };
+  const postId = await successfulWrite(await cms({ action: "create-post", ...fields }, owner));
+  await successfulWrite(await cms({ action: "publish", id: postId, revision: 0, confirmed: true }, owner));
+  const before = await database.publication.findUniqueOrThrow({ where: { id: postId } });
+  const links = await database.publicationMedia.findMany({ where: { publicationId: postId }, orderBy: { mediaId: "asc" } });
+  const update = { action: "update-post", id: postId, revision: 1, ...fields };
+  const offline = mediaStorage + ".offline";
+  await rename(mediaStorage, offline);
+  try {
+    assert.equal((await cms({ ...update, visibility: "PUBLIC", confirmPublicEdit: true }, owner)).status, 409);
+    assert.equal((await cms({ ...update, coverSrc: mediaUrl(added.id) }, owner)).status, 409);
+    assert.equal((await cms({ ...update, coverSrc: mediaUrl(image.id) }, owner)).status, 409);
+    assert.equal((await cms({ ...update, autosave: true }, owner)).status, 409);
+    assert.deepEqual(await database.publication.findUniqueOrThrow({ where: { id: postId } }), before);
+    await successfulWrite(await cms(update, owner));
+    assert.equal((await cms(update, owner)).status, 409);
+    assert.equal((await cms({ action: "publish", id: postId, revision: 2, confirmed: true }, owner)).status, 409);
+  } finally { await rename(offline, mediaStorage); }
+
+  const after = await database.publication.findUniqueOrThrow({ where: { id: postId } });
+  assert.deepEqual(after, { ...before, visibility: "PRIVATE", revision: 2, updatedAt: after.updatedAt });
+  assert.deepEqual(await database.publicationMedia.findMany({ where: { publicationId: postId }, orderBy: { mediaId: "asc" } }), links);
+  for (const asset of [cover, image]) {
+    for (const variant of ["image", "thumbnail"] as const) {
+      await assertMedia(mediaUrl(asset.id, variant), "", 404);
+      await assertMedia(mediaUrl(asset.id, variant), owner, 200);
+    }
+  }
+});
+
 test("media library and ImageBlock support cover picking, upload, moves, history, autosave and publication at six widths", { timeout: 180_000 }, async () => {
   await runBrowserCheck((await import("./media-browser")).checkMediaInBrowser);
 });

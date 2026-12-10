@@ -39,11 +39,15 @@ export async function lockReadyMedia(tx: Prisma.TransactionClient, ids: string[]
   }
 }
 
-export async function requireReadyMedia(tx: Prisma.TransactionClient, ids: string[]) {
+export async function requireReadyMedia(
+  tx: Prisma.TransactionClient,
+  ids: string[],
+  filesToCheck = ids,
+) {
   await lockReadyMedia(tx, ids);
-  if (!ids.length) return;
+  if (!filesToCheck.length) return;
   const assets = await tx.mediaAsset.findMany({
-    where: { id: { in: ids } }, select: { storageKey: true, size: true, thumbnailSize: true },
+    where: { id: { in: filesToCheck } }, select: { storageKey: true, size: true, thumbnailSize: true },
   });
   try {
     for (const asset of assets) {

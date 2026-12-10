@@ -5,6 +5,7 @@ import { imageBlockIds } from "@/content/editor/document";
 import { lockReadyMedia, requireReadyMedia } from "@/server/media/access";
 import { Prisma } from "@/generated/prisma/client";
 import { getDatabase } from "@/server/db";
+import { publicPostState } from "@/server/public-posts";
 import { readPrincipal, hasRole } from "@/server/auth/session";
 import { CmsError, id, isId, postFields, postFilters, record, requirePublishable, revision, sectionFields } from "./validation";
 
@@ -28,7 +29,7 @@ const postListSelect = {
 const postEditSelect = {
   id: true, title: true, slug: true, status: true, visibility: true, revision: true, slugLocked: true,
   summary: true, sectionId: true, coverSrc: true, coverAlt: true, mediaId: true, content: true, contentVersion: true,
-  publishedAt: true, section: { select: { title: true, visibility: true } },
+  publishedAt: true,
 } satisfies Prisma.PublicationSelect;
 
 const referenceSelect = { id: true, title: true, visibility: true } satisfies Prisma.SectionSelect;
@@ -127,10 +128,40 @@ async function write<T>(operation: () => Promise<T>) {
   }
 }
 
-function postMediaIds(fields: { mediaId: string | null; contentVersion: number; content: unknown }) {
-  const uses = fields.contentVersion === 3 ? imageBlockIds(fields.content) : [];
+type PostMedia = { mediaId: string | null; contentVersion: number; content: unknown };
+
+function inlineMediaIds(fields: PostMedia) {
+  return fields.contentVersion === 3 ? imageBlockIds(fields.content) : [];
+}
+
+function postMediaIds(fields: PostMedia) {
+  const uses = inlineMediaIds(fields);
   if (fields.mediaId) uses.push(fields.mediaId);
   return [...new Set(uses)];
+}
+
+// Serialize section visibility and publication writes in the affected sections.
+// Take all section locks before acquiring any media-row locks.
+async function lockSections(tx: Prisma.TransactionClient, sectionIds: string[]) {
+  for (const sectionId of [...new Set(sectionIds.map(id => id.toLowerCase()))].sort()) {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`arefevpro:section:${sectionId}`}, 0))`;
+  }
+}
+
+async function requireSectionOpeningMedia(tx: Prisma.TransactionClient, sectionId: string, coverId: string | null) {
+  const publication = { sectionId, ...publicPostState() };
+  const assets = await tx.mediaAsset.findMany({
+    where: { OR: [{ covers: { some: publication } }, { uses: { some: { publication } } }] },
+    select: { id: true },
+  });
+  const ids = assets.map(asset => asset.id);
+  if (coverId) ids.push(coverId);
+  try {
+    await requireReadyMedia(tx, ids);
+  } catch (error) {
+    if (!(error instanceof CmsError)) throw error;
+    throw new CmsError(409, "Раздел остался скрыт. Проверьте обложку раздела и изображения опубликованных материалов в медиахранилище.");
+  }
 }
 
 export async function createSection(headers: Headers, value: unknown) {
@@ -155,7 +186,10 @@ export async function updateSection(headers: Headers, value: unknown) {
   checkSlug(current.slug, slugLocked, fields.slug);
   const { mediaId } = fields;
   await write(() => db.$transaction(async tx => {
-    if (mediaId && mediaId === current.mediaId && current.visibility === "PUBLIC" && fields.visibility === "HIDDEN") {
+    await lockSections(tx, [sectionId]);
+    if (current.visibility === "HIDDEN" && fields.visibility === "PUBLIC") {
+      await requireSectionOpeningMedia(tx, sectionId, mediaId);
+    } else if (mediaId && mediaId === current.mediaId && current.visibility === "PUBLIC" && fields.visibility === "HIDDEN") {
       // Removing public access must work even when the existing file cannot be read.
       await lockReadyMedia(tx, [mediaId]);
     } else {
@@ -211,8 +245,16 @@ export async function updatePost(headers: Headers, value: unknown) {
     if (input.confirmPublicEdit !== true) throw new CmsError(400, "Подтвердите обновление публичной версии.");
   }
   const uses = postMediaIds(fields);
+  let filesToCheck = uses;
+  if (current.visibility === "PUBLIC" && fields.visibility === "PRIVATE") {
+    const oldInline = new Set(inlineMediaIds(current));
+    filesToCheck = inlineMediaIds(fields).filter(id => !oldInline.has(id));
+    if (fields.mediaId && fields.mediaId !== current.mediaId) filesToCheck.push(fields.mediaId);
+    filesToCheck = [...new Set(filesToCheck)];
+  }
   await write(() => db.$transaction(async tx => {
-    await requireReadyMedia(tx, uses);
+    await lockSections(tx, [current.sectionId, fields.sectionId]);
+    await requireReadyMedia(tx, uses, filesToCheck);
     const { count } = await tx.publication.updateMany({
       where: { id: postId, revision: expected },
       data: { ...fields, revision: { increment: 1 } },
@@ -246,15 +288,19 @@ export async function changePostPublication(headers: Headers, value: unknown, pu
     if (current.status === "PUBLISHED" && current.visibility === "PUBLIC") {
       throw new CmsError(409, "Материал уже опубликован с публичной видимостью.");
     }
-    if (current.section.visibility !== "PUBLIC") {
-      throw new CmsError(400, "Сначала сделайте тематический раздел публичным.");
-    }
     requirePublishable(current.contentVersion, current.content, current.summary, current.coverAlt);
   } else if (current.status !== "PUBLISHED") {
     throw new CmsError(409, "Материал уже является черновиком.");
   }
   await db.$transaction(async tx => {
-    if (publish) await requireReadyMedia(tx, postMediaIds(current));
+    await lockSections(tx, [current.sectionId]);
+    if (publish) {
+      const section = await tx.section.findUnique({ where: { id: current.sectionId }, select: { visibility: true } });
+      if (section?.visibility !== "PUBLIC") {
+        throw new CmsError(400, "Сначала сделайте тематический раздел публичным.");
+      }
+      await requireReadyMedia(tx, postMediaIds(current));
+    }
     const { count } = await tx.publication.updateMany({
       where: { id: postId, revision: expected },
       data: {
