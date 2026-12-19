@@ -9,14 +9,30 @@
 <path id="tr" d="M54 141V100L94 65H546"/>
 <path id="br" d="M416 325H500L518 309H643L678 277"/>
 <g id="spark"><circle r="16" fill="url(#spot)"/><circle r="2.4" fill="white"/><path d="M-11 0H11M0 -9V9" stroke="#bceaff" stroke-width=".7"/></g>
-<g id="sq" fill="#144aff"><path d="M0 0h6v6H0zM17 -1h3v3h-3zM28 -10h3v3h-3zM37 -16h5v5h-5zM52 -16h5v5h-5zM61 -29h5v5h-5zM74 -40h3v3h-3zM74 -28h3v3h-3zM-16 25h3v3h-3zM-17 37h4v4h-4zM-18 51h3v3h-3zM-31 50h3v3h-3zM14 13h4v4h-4zM27 13h4v4h-4zM0 37h6v6H0z"/></g>
+<g id="sq" fill="#144aff">
+  <rect x="0" y="0" width="6" height="6"/>
+  <rect x="17" y="-1" width="3" height="3"/>
+  <rect x="28" y="-10" width="3" height="3"/>
+  <rect x="37" y="-16" width="5" height="5"/>
+  <rect x="52" y="-16" width="5" height="5"/>
+  <rect x="61" y="-29" width="5" height="5"/>
+  <rect x="74" y="-40" width="3" height="3"/>
+  <rect x="74" y="-28" width="3" height="3"/>
+  <rect x="-16" y="25" width="3" height="3"/>
+  <rect x="-17" y="37" width="4" height="4"/>
+  <rect x="-18" y="51" width="3" height="3"/>
+  <rect x="-31" y="50" width="3" height="3"/>
+  <rect x="14" y="13" width="4" height="4"/>
+  <rect x="27" y="13" width="4" height="4"/>
+  <rect x="0" y="37" width="6" height="6"/>
+</g>
 </defs>
 <g class="circuit" stroke="url(#wire)" stroke-width="1.25">
 <use href="#tr"/><use href="#br"/><path d="M55 100H61L95 74H155M510 318H617V309" opacity=".8"/>
 <path d="M305 321v7m11 -7v7m11 -7v7m11 -7v7m11 -7v7m11 -7v7m11 -7v7m11 -7v7m11 -7v7m11 -7v7"/>
 </g>
 <g class="circuit"><path fill="#2455ff" d="M559 72l13 -19h7l-13 19zm14 0 13 -19h7l-13 19zm14 0 13 -19h7l-13 19z"/>
-<use href="#sq" x="46" y="53"/><use href="#sq" transform="translate(689 256) rotate(180)"/><use href="#sq" transform="translate(698 226) scale(.69)"/>
+<use href="#sq" transform="translate(46 53)"/><use href="#sq" transform="translate(689 256) rotate(180)"/><use href="#sq" transform="translate(698 226) scale(.69)"/>
 <use href="#spark" transform="translate(54 141) scale(.72)"/><use href="#spark" x="182" y="65"/><use href="#spark" x="617" y="309"/>
 <use class="flight" href="#spark"><animateMotion dur="5s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;.48;1" calcMode="linear"><mpath href="#tr"/></animateMotion></use>
 <use class="flight" href="#spark"><animateMotion dur="5s" repeatCount="indefinite" begin="-2.5s" keyPoints="1;0;0" keyTimes="0;.48;1" calcMode="linear"><mpath href="#br"/></animateMotion></use>

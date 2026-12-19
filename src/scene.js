@@ -3,9 +3,31 @@
 const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
 const canvas=$('canvas'),ctx=canvas.getContext('2d',{alpha:false}),art=new Image(),stage=$('main'),head=$('h1'),page=$('#page'),links=$('nav'),menu=$('#menu'),sound=$('#sound'),song=$('#song'),bars=$$('.meter i'),msg=$('#msg');
 const motion=matchMedia('(prefers-reduced-motion: reduce)'),portrait=matchMedia('(max-aspect-ratio: 11/10)');
-let w,h,s,ox,oy,pix,l,r,bottom,mobile,ready=false,still=motion.matches,tab=0,raf=0,prev=0,t=0,age=0,dt=0,focusAt=0,hover=0,px=-500,py=-500,tx=-500,ty=-500,quality=1,fadeBottom=false;
+let w,h,s,ox,oy,pix,l,r,bottom,mobile,ready=false,paused=false,tab=0,raf=0,prev=0,t=0,age=0,dt=0,focusAt=0,hover=0,px=-500,py=-500,tx=-500,ty=-500,quality=1,fadeBottom=false;
 const {sin,cos,exp,pow,abs,min,max,sqrt,PI,floor}=Math,TAU=PI*2,clamp=x=>min(1,max(0,x)),lerp=(a,b,f)=>a+(b-a)*f;
 function smooth(a,b,n){let u=clamp((n-a)/(b-a));return u*u*(3-2*u)}
+const brand=$('.brand'),titleSvg=$('h1 svg');
+// Expand only the three square clusters so each pixel has its own CSS clock.
+for(const [group,instance] of $$('use[href="#sq"]').entries()){
+ const cluster=$('#sq').cloneNode(true);
+ cluster.removeAttribute('id');
+ cluster.setAttribute('class','pixels');
+ cluster.setAttribute('transform',instance.getAttribute('transform'));
+ for(const [i,pixel] of Array.from(cluster.children).entries()){
+  const n=group*15+i, x=Number(pixel.getAttribute('x')), y=Number(pixel.getAttribute('y'));
+  const distance=(x-y+85)/200;
+  const offset=group===1?1-distance:distance;
+  const vars={
+   enter: .5+group*.085+Math.floor(offset*5)*.09,
+   twinkle: 2.1+(n*31%47)*.048,
+   phase: 1.15+(n*17%53)*.031,
+   pulse: 2.05+group*.52+offset*.72,
+  };
+  for(const [key,value] of Object.entries(vars))pixel.style.setProperty('--'+key,value.toFixed(3)+'s');
+  if(n%7===2)pixel.style.setProperty('--peak','#a78bff');
+ }
+ instance.replaceWith(cluster);
+}
 let seed=118;
 function rnd(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
 const range=(a,b)=>a+rnd()*(b-a);
@@ -18,7 +40,7 @@ function level(){
  const low=val(0),smoothBy=x=>1-exp(-dt*x);
  attack=max(attack*exp(-dt*5.5),max(0,low-bass));
  bass+=smoothBy(11)*(low-bass);mid+=smoothBy(12)*(val(1)-mid);high+=smoothBy(18)*(val(2)-high);
- if(!song.paused&&!still){
+ if(!song.paused&&!paused&&!motion.matches){
   const vs=[mid,high,bass,mid,high];
   for(let i=0;i<5;i++)bars[i].style.transform='scaleY('+(0.18+.82*clamp(vs[i]*(.89+.28*sin(9*t+i*2))))+')';
  }
@@ -100,18 +122,21 @@ function resize(){
  l=-ox/s;r=(w-ox)/s;bottom=(h-oy)/s;fadeBottom=bottom>940;
  draw(0);wake()
 }
-const nowMotion=()=>!still&&!document.hidden;
+const nowMotion=()=>!paused&&!motion.matches&&!document.hidden;
 function replay(){
  if(!ready)return;
- age=still?6:0;prev=0;
- head.classList.remove('show');void head.offsetWidth;head.classList.add('show');
+ age=motion.matches?6:0;prev=0;
+ head.classList.remove('show');brand.classList.remove('show');
+ void brand.offsetWidth;
+ head.classList.add('show');brand.classList.add('show');
  draw(0);wake()
 }
 function wake(){if(ready&&!raf&&nowMotion())raf=requestAnimationFrame(loop)}
 function loop(ts){
  raf=0;if(!nowMotion())return;
- const delta=prev?min(.085,(ts-prev)*.001):0;
- if(prev&&delta<.014){wake();return}
+ if(!prev){prev=ts;wake();return}
+ const delta=min(.085,(ts-prev)*.001);
+ if(delta<.014){wake();return}
  prev=ts;
  if(age>1&&delta>.046)quality=max(.43,quality-.015);
  if(delta>0&&delta<.024)quality=min(1,quality+.004);
@@ -336,28 +361,35 @@ function go(to,run=false){
  $$('article').forEach((a,i)=>a.hidden=(i+1!==to));
  $$('nav button').forEach((a,i)=>{if(i===to)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
  if(to){page.scrollTop=0;page.querySelector('article:not([hidden]) h2').focus({preventScroll:true})}
- else if(run)replay()
+ else if(run)restart()
 }
 $$('nav button').forEach((b,i)=>b.onclick=()=>go(i,i===0&&tab===0));
-$('.brand').onclick=()=>go(0,true);
+brand.onclick=()=>go(0,true);
 menu.onclick=()=>expand(!links.classList.contains('expanded'));
 for(let a of $$('article')){
  const b=document.createElement('button');b.className='close';b.setAttribute('aria-label','На главную');b.textContent='×';b.onclick=()=>go(0);a.prepend(b)
 }
 page.onclick=e=>{if(links.classList.contains('expanded'))expand(false);else if(e.target===page)go(0)};
 function pause(on){
- still=on;document.body.classList.toggle('paused',on);prev=0;
- if(on){age=6;if(ready)draw(0)}else wake()
+ // Keep the last canvas frame. Only reset the timestamp so paused time is never drawn.
+ paused=on;prev=0;
+ document.body.classList.toggle('paused',on);
+ if(on)titleSvg.pauseAnimations();
+ else{titleSvg.unpauseAnimations();wake()}
+}
+function restart(){
+ if(paused)pause(false);
+ if(!motion.matches)replay()
 }
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'){if(links.classList.contains('expanded'))expand(false);else if(tab)go(0)}
  if(e.ctrlKey||e.altKey||e.metaKey||e.repeat)return;
- if(e.code==='KeyP')pause(!still);
+ if(e.code==='KeyP'&&!motion.matches)pause(!paused);
  if(e.code==='KeyM')sound.click();
- if(e.code==='KeyR'&&!tab)replay()
+ if(e.code==='KeyR'&&!tab)restart()
 });
 document.addEventListener('visibilitychange',()=>{prev=0;wake()});
-motion.addEventListener('change',()=>pause(motion.matches));
+motion.addEventListener('change',replay);
 window.addEventListener('resize',resize);
 new ResizeObserver(resize).observe(stage);
 art.onload=prepare;

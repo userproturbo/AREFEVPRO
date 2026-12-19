@@ -1,0 +1,381 @@
+const { test, expect } = require('./browser.cjs');
+const { pathToFileURL } = require('node:url');
+const path = require('node:path');
+const sharp = require('sharp');
+
+const index = pathToFileURL(path.resolve(__dirname, '../index.html')).href;
+
+test.beforeEach(async ({ context }) => {
+  // Any network dependency would break the standalone file.
+  await context.setOffline(true);
+});
+
+async function openCover(page) {
+  await page.goto(index);
+  await expect(page).toHaveTitle('AREFEVPRO — Цифровой журнал');
+  // The scene sets the backing buffer size only after the portrait loads.
+  await expect.poll(() => page.locator('canvas').evaluate(c => c.width)).toBeGreaterThan(300);
+  await expect(page.locator('h1')).toBeVisible();
+}
+
+// Sample the rendered canvas, independently of the CSS heading and controls.
+function frame(page) {
+  return page.locator('canvas').evaluate(canvas => {
+    const sample = document.createElement('canvas');
+    sample.width = 120;
+    sample.height = 80;
+    const ctx = sample.getContext('2d');
+    ctx.drawImage(canvas, 0, 0, sample.width, sample.height);
+    const pixels = ctx.getImageData(0, 0, sample.width, sample.height).data;
+    let hash = 0, light = 0;
+    for (let i = 0; i < pixels.length; i += 4) {
+      hash = (Math.imul(hash, 31) + pixels[i + 2]) | 0;
+      light += pixels[i];
+    }
+    return { hash, light };
+  });
+}
+
+async function expectStill(page) {
+  const before = await frame(page);
+  await page.evaluate(async () => {
+    for (let i = 0; i < 10; i++) await new Promise(requestAnimationFrame);
+  });
+  expect(await frame(page)).toEqual(before);
+}
+
+async function controlClock(page) {
+  const start = new Date('2026-01-01T00:00:00Z');
+  await page.clock.install({ time: start });
+  await page.clock.pauseAt(new Date(start.getTime() + 10000));
+}
+
+// Each fastForward delivers one animation frame. The first sets the scene's time origin.
+async function advance(page, ms) {
+  for (let elapsed = 0; elapsed < ms; elapsed += 40) await page.clock.fastForward(40);
+}
+
+async function canvasPixels(page) {
+  const png = await page.locator('canvas').evaluate(canvas => canvas.toDataURL());
+  return sharp(Buffer.from(png.split(',')[1], 'base64')).removeAlpha().raw().toBuffer();
+}
+
+for (const ms of [400, 800, 1400, 4000]) {
+  test(`P сохраняет кадр на ${ms} мс и продолжает с него`, async ({ page }) => {
+    await controlClock(page);
+    await openCover(page);
+    await advance(page, 40 + ms);
+    const before = await canvasPixels(page);
+    await page.keyboard.press('p');
+    expect((await canvasPixels(page)).equals(before), 'сразу после P').toBe(true);
+    await page.clock.fastForward(1200);
+    expect((await canvasPixels(page)).equals(before), 'во время паузы').toBe(true);
+    await page.keyboard.press('p');
+    await advance(page, 40);
+    expect((await canvasPixels(page)).equals(before), 'первый кадр при возобновлении').toBe(true);
+    await advance(page, 80);
+    const resumed = await canvasPixels(page);
+    expect(resumed.equals(before)).toBe(false);
+
+    // Only independent renders can differ slightly in rasterization. The paused
+    // frame comparisons above require exact byte equality.
+    await openCover(page);
+    await advance(page, 40 + ms + 80);
+    const control = await canvasPixels(page);
+    expect(resumed.length).toBe(control.length);
+    let difference = 0;
+    for (let i = 0; i < control.length; i++) difference += Math.abs(resumed[i] - control[i]);
+    expect(difference / control.length, 'средняя ошибка канала RGB (0–255)').toBeLessThan(0.001);
+  });
+}
+
+test('портрет собирается повторно после завершения вступления', async ({ page }) => {
+  await openCover(page);
+  await expect(page.locator('h1 .word.two')).toHaveCSS('opacity', '1');
+  const settled = await frame(page);
+
+  await page.keyboard.press('r');
+  await expect.poll(async () => (await frame(page)).light).toBeLessThan(settled.light * 0.6);
+  await expect.poll(async () => (await frame(page)).light, { timeout: 10000 })
+    .toBeGreaterThan(settled.light * 0.85);
+  await expect(page.locator('h1 .word').first()).toHaveCSS('opacity', '1');
+});
+
+test('реакция на нажатие отличается от обычного движения', async ({ page, isMobile }) => {
+  // Compare identical time steps from the deterministic initial scene.
+  await controlClock(page);
+  async function render(press) {
+    await openCover(page);
+    await advance(page, 40 + 3600);
+    if (press) {
+      if (isMobile) await page.touchscreen.tap(205, 470);
+      else await page.mouse.click(1000, 250);
+    }
+    await page.clock.runFor(192);
+    return frame(page);
+  }
+  const control = await render(false);
+  expect(await render(true)).not.toEqual(control);
+});
+
+test('навигация, фокус, закрытие меню и разделов по Escape', async ({ page, isMobile }) => {
+  await openCover(page);
+  const menu = page.locator('#menu');
+  const nav = page.locator('nav');
+  if (isMobile) {
+    await menu.tap();
+    await expect(nav).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(nav).toBeHidden();
+  } else {
+    await expect(menu).toBeHidden();
+    await expect(nav).toBeVisible();
+  }
+  for (const [label, title] of [['Проекты', 'Проекты'], ['Журнал', 'Журнал'], ['Обо мне', 'Олег Арефьев']]) {
+    const button = nav.getByRole('button', { name: label });
+    if (isMobile) {
+      await menu.tap();
+      await button.tap();
+      await expect(menu).toHaveAttribute('aria-expanded', 'false');
+    } else {
+      await button.click();
+    }
+    const heading = page.getByRole('heading', { name: title, exact: true });
+    await expect(heading).toBeVisible();
+    await expect(heading).toBeFocused();
+    await expect(page.locator('h1')).toBeHidden();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#page')).toBeHidden();
+    await expect(page.locator('h1')).toBeVisible();
+  }
+});
+
+test('встроенная музыка, индикатор, M и повтор трека', async ({ page, isMobile }) => {
+  await openCover(page);
+  const song = page.locator('#song');
+  const sound = page.locator('#sound');
+  const time = () => song.evaluate(audio => audio.currentTime);
+  const bars = () => page.locator('.meter i').evaluateAll(nodes => nodes.map(i => i.style.transform));
+  await expect(song).toHaveJSProperty('paused', true);
+  expect(await time()).toBe(0);
+  if (isMobile) await sound.tap();
+  else await sound.click();
+  await expect(sound).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(time, { timeout: 10000 }).toBeGreaterThan(0.3);
+  await expect(song).toHaveJSProperty('error', null);
+  await expect(song).toHaveJSProperty('duration', 64);
+  await expect(page.locator('#msg')).toBeHidden();
+  const levels = await bars();
+  expect(levels.every(value => value.startsWith('scaleY('))).toBe(true);
+  await expect.poll(bars).not.toEqual(levels);
+  await page.keyboard.press('m');
+  await expect(song).toHaveJSProperty('paused', true);
+  await expect(sound).toHaveAttribute('aria-pressed', 'false');
+  const paused = await time();
+  await page.keyboard.press('m');
+  await expect.poll(time).toBeGreaterThan(paused + 0.2);
+  await song.evaluate(audio => { audio.currentTime = audio.duration - 0.5; });
+  await expect.poll(time).toBeLessThan(3);
+  await expect(song).toHaveJSProperty('paused', false);
+});
+
+test('reduced motion показывает неподвижную обложку даже после P и повтора', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openCover(page);
+  await expectStill(page);
+  await expectGradient(page);
+  await expect(page.locator('.brand-light')).toHaveCSS('opacity', '0');
+  await expect(page.locator('.pixels rect')).toHaveCount(45);
+  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+  const still = await frame(page);
+  await page.keyboard.press('p');
+  await expectStill(page);
+  await page.keyboard.press('r');
+  await page.locator('.brand').click();
+  await page.mouse.move(0, 0);
+  await expectStill(page);
+  expect(await frame(page)).toEqual(still);
+  await expectGradient(page);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await expect.poll(() => frame(page)).not.toEqual(still);
+});
+
+test('на паузе все разделы читаются, возврат сохраняет портрет и SVG', async ({ page, isMobile }) => {
+  await openCover(page);
+  await expect(page.locator('h1 .word.two')).toHaveCSS('opacity', '1');
+  await page.keyboard.press('p');
+  const svg = page.locator('h1 svg');
+  const timers = () => svg.evaluate(el => ({
+    svg: el.getCurrentTime(),
+    css: el.getAnimations({ subtree: true }).map(a => a.currentTime),
+  }));
+  await expectStill(page);
+  const frozen = await timers();
+  const canvas = await canvasPixels(page);
+  await expect(page.locator('.flight').first()).toHaveCSS('visibility', 'visible');
+  for (const label of ['Проекты', 'Журнал', 'Обо мне']) {
+    if (isMobile) await page.locator('#menu').tap();
+    await page.getByRole('button', { name: label, exact: true }).click();
+    await expect(page.locator('#page')).toHaveCSS('opacity', '1');
+    await expect(page.locator('article:visible h2')).toBeFocused();
+    await expect(page.locator('h1')).toBeHidden();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('h1')).toBeVisible();
+    expect(await timers()).toEqual(frozen);
+    expect((await canvasPixels(page)).equals(canvas)).toBe(true);
+  }
+  await page.keyboard.press('p');
+  await expect.poll(async () => (await timers()).svg).toBeGreaterThan(frozen.svg);
+});
+
+test('R и логотип снимают паузу и запускают обложку заново', async ({ page, isMobile }) => {
+  await openCover(page);
+  for (const trigger of ['r', 'logo']) {
+    await expect.poll(() => coverOpacity(page)).toEqual([0, 0, 0]);
+    await page.keyboard.press('p');
+    await expectStill(page);
+    const settled = await frame(page);
+    if (trigger === 'r') await page.keyboard.press('r');
+    else if (isMobile) await page.locator('.brand').tap();
+    else await page.locator('.brand').click();
+    expect(await coverOpacity(page)).toEqual([1, 1, 1]);
+    expect((await frame(page)).light).toBeLessThan(settled.light * 0.6);
+    expect(await page.locator('h1 svg').evaluate(svg => svg.animationsPaused())).toBe(false);
+    await expect.poll(async () => (await frame(page)).light).toBeGreaterThan(settled.light * 0.85);
+    await expect(page.locator('h1 .word.two')).toHaveCSS('opacity', '1');
+  }
+});
+
+const white = 'rgb(255, 255, 255)';
+const coverOpacity = page => page.locator('.pro-cover rect')
+  .evaluateAll(nodes => nodes.map(n => Number(getComputedStyle(n).opacity)));
+
+async function expectGradient(page) {
+  const stops = selector => page.locator(selector + ' stop').evaluateAll(nodes =>
+    nodes.map(n => [Number(n.getAttribute('offset')), n.getAttribute('stop-color')])
+  );
+  const tint = await stops('#tint');
+  expect(tint).toEqual([[0, '#0036ff'], [0.46, '#194aff'], [1, '#9bb3ff']]);
+  expect(await stops('#pro-tint')).toEqual(tint);
+
+  // Check both sides of each glyph in the actual header. A gradient restarted
+  // on each letter would have the right stops but the wrong pixels.
+  const box = await page.locator('.brand svg').boundingBox();
+  const header = await page.locator('header').screenshot();
+  const { data, info } = await sharp(header).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const dpr = info.width / page.viewportSize().width;
+  function colorAt(x, y) {
+    const px = Math.floor((box.x + x * box.width / 1070) * dpr);
+    const py = Math.floor((box.y + y * box.height / 138) * dpr);
+    const offset = (py * info.width + px) * info.channels;
+    return Array.from(data.subarray(offset, offset + 3));
+  }
+  expect(colorAt(180, 84)).toEqual([255, 255, 255]);
+  expect(colorAt(106, 89)).toEqual([36, 85, 255]);
+  for (const [x, y] of [[736, 84], [814, 70], [849, 84], [929, 69], [961, 84], [1054, 84]]) {
+    const u = (x - 724) / (1066 - 724);
+    const [start, end, t] = u < .46
+      ? [[0, 54, 255], [25, 74, 255], u / .46]
+      : [[25, 74, 255], [155, 179, 255], (u - .46) / .54];
+    const actual = colorAt(x, y);
+    for (let c = 0; c < 3; c++) {
+      const expected = start[c] + t * (end[c] - start[c]);
+      expect(Math.abs(actual[c] - expected), 'PRO x=' + x + ' RGB=' + actual).toBeLessThan(5);
+    }
+  }
+}
+
+test('волна одного прохода, порядок PRO и неизменная геометрия', async ({ page, isMobile }) => {
+  await openCover(page);
+  const logo = page.locator('.brand');
+  const box = await logo.boundingBox();
+  const header = await page.locator('header').boundingBox();
+  const samples = await logo.evaluate(el => {
+    const animations = el.getAnimations({ subtree: true });
+    const sweep = animations.find(a => a.animationName === 'sweep');
+    return [0, 690, 1300, 2290, 2470, 3400, 10000].map(time => {
+      for (const a of animations) {
+        a.pause();
+        a.currentTime = time;
+      }
+      const style = selector => getComputedStyle(el.querySelector(selector));
+      return {
+        opacity: Number(style('.brand-light').opacity),
+        cover: [...el.querySelectorAll('.pro-cover rect')].map(n => Number(getComputedStyle(n).opacity)),
+        wave: style('#wave-ink stop').stopColor,
+        glow: style('.brand-light').filter,
+        prefix: style('#letters').fill, crossbar: style('.crossbar').fill,
+        timing: sweep.effect.getTiming(),
+      };
+    });
+  });
+  for (const sample of samples) {
+    expect(sample.prefix).toBe(white);
+    expect(sample.crossbar).toBe('rgb(36, 85, 255)');
+    expect(sample.timing).toMatchObject({ iterations: 1, delay: 700, duration: 2650 });
+  }
+  expect(samples[0].cover).toEqual([1, 1, 1]);
+  expect(samples[0].opacity).toBe(0);
+  expect(samples[1]).toEqual(samples[0]);
+  expect(samples[2].opacity).toBe(1);
+  expect(samples[2].wave).toBe('rgb(36, 85, 255)');
+  expect(samples[3].cover[0]).toBe(0);
+  expect(samples[3].cover[2]).toBe(1);
+  expect(samples[4].cover).toEqual([0, 0, 1]);
+  expect(samples[4].wave).toBe('rgb(101, 189, 255)');
+  expect(samples[5].cover).toEqual([0, 0, 0]);
+  expect(samples[5].glow).toContain('rgb(101, 189, 255)');
+  expect(samples[5].opacity).toBe(0);
+  expect(samples[6]).toEqual(samples[5]);
+  await expectGradient(page);
+  if (!isMobile) {
+    await logo.hover();
+    await expect(logo.locator('.pro')).toHaveCSS('filter', /rgba\(101, 189, 255,/);
+    for (const part of ['.pro', '.crossbar']) await expect(logo.locator(part)).not.toHaveCSS('filter', 'none');
+    await page.mouse.move(0, 0);
+    for (const part of ['.pro', '.crossbar']) await expect(logo.locator(part)).toHaveCSS('filter', 'none');
+  }
+  expect(await logo.boundingBox()).toEqual(box);
+  expect(await page.locator('header').boundingBox()).toEqual(header);
+});
+
+test('пауза и повтор волны и квадратов через P, R и логотип', async ({ page, isMobile }) => {
+  await openCover(page);
+  const logo = page.locator('.brand');
+  const pixels = page.locator('.pixels rect');
+  await expect(pixels).toHaveCount(45);
+  const timings = await pixels.evaluateAll(nodes => nodes.map(node =>
+    node.getAnimations().map(a => [a.animationName, a.effect.getTiming().delay, a.effect.getTiming().duration])
+  ));
+  const clocks = name => timings.map(row => row.find(t => t[0] === name));
+  expect(new Set(clocks('shimmer').map(t => t[1])).size).toBe(45);
+  expect(new Set(clocks('shimmer').map(t => t[2])).size).toBe(45);
+  expect(new Set(clocks('current').map(t => t[1])).size).toBeGreaterThan(10);
+  expect(clocks('current').every(t => t[2] >= 5000 && t[2] <= 9000)).toBe(true);
+
+  const state = () => page.evaluate(() => {
+    const times = name => document.getAnimations().filter(a => a.animationName === name).map(a => a.currentTime);
+    return { wave: times('sweep'), pixels: times('current') };
+  });
+  await page.keyboard.press('r');
+  await expect.poll(async () => (await state()).wave[0]).toBeGreaterThan(750);
+  await page.keyboard.press('p');
+  await expectStill(page);
+  const frozen = await state();
+  expect(frozen.wave[0]).toBeLessThan(3300);
+  await expectStill(page);
+  expect(await state()).toEqual(frozen);
+  await page.keyboard.press('p');
+  await expect.poll(async () => (await state()).wave[0]).toBeGreaterThan(frozen.wave[0]);
+  await expect.poll(async () => (await state()).pixels[0]).toBeGreaterThan(frozen.pixels[0]);
+  await expect.poll(() => coverOpacity(page)).toEqual([0, 0, 0]);
+  if (isMobile) await logo.tap();
+  else await logo.click();
+  expect(await coverOpacity(page)).toEqual([1, 1, 1]);
+  for (let i = 0; i < 3; i++) await page.keyboard.press('r');
+  const reset = await state();
+  expect(reset.wave).toHaveLength(1);
+  expect(reset.wave[0]).toBeLessThan(700);
+  expect(reset.pixels).toHaveLength(45);
+  await expect.poll(() => coverOpacity(page)).toEqual([0, 0, 0]);
+});

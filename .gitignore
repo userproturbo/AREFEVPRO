@@ -3,3 +3,5 @@ node_modules/
 *.log
 __pycache__/
 .venv/
+/test-results/
+/playwright-report/
