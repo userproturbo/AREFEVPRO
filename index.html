@@ -119,7 +119,9 @@ details p{margin-top:0}
 @media(min-aspect-ratio: 11/10) and (max-aspect-ratio: 3/2){h1{width:43%}}
 @media(max-height:500px) and (orientation:landscape){:root{--bar:46px}nav button{height:40px}h1{width:42%;top:44%}nav{max-height:calc(100dvh - var(--bar));overflow:auto}nav button{flex:none}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.flight{display:none}.pro{fill:#8056ff}}
-.paused *{animation-play-state:paused!important}.paused .flight{opacity:0;visibility:hidden}
+.paused .brand *,.paused h1 *{animation-play-state:paused!important}
+/* Keep the paused title's animation timelines alive behind a section. */
+.paused h1[hidden]{display:block!important;visibility:hidden}
 </style></head>
 <body>
 <header>
@@ -247,10 +249,10 @@ details p{margin-top:0}
 const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
 const canvas=$('canvas'),ctx=canvas.getContext('2d',{alpha:false}),art=new Image(),stage=$('main'),head=$('h1'),page=$('#page'),links=$('nav'),menu=$('#menu'),sound=$('#sound'),song=$('#song'),bars=$$('.meter i'),msg=$('#msg');
 const motion=matchMedia('(prefers-reduced-motion: reduce)'),portrait=matchMedia('(max-aspect-ratio: 11/10)');
-let w,h,s,ox,oy,pix,l,r,bottom,mobile,ready=false,still=motion.matches,tab=0,raf=0,prev=0,t=0,age=0,dt=0,focusAt=0,hover=0,px=-500,py=-500,tx=-500,ty=-500,quality=1,fadeBottom=false;
+let w,h,s,ox,oy,pix,l,r,bottom,mobile,ready=false,paused=false,tab=0,raf=0,prev=0,t=0,age=0,dt=0,focusAt=0,hover=0,px=-500,py=-500,tx=-500,ty=-500,quality=1,fadeBottom=false;
 const {sin,cos,exp,pow,abs,min,max,sqrt,PI,floor}=Math,TAU=PI*2,clamp=x=>min(1,max(0,x)),lerp=(a,b,f)=>a+(b-a)*f;
 function smooth(a,b,n){let u=clamp((n-a)/(b-a));return u*u*(3-2*u)}
-const brand=$('.brand');
+const brand=$('.brand'),titleSvg=$('h1 svg');
 // Expand only the three square clusters so each pixel has its own CSS clock.
 for(const [group,instance] of $$('use[href="#sq"]').entries()){
  const cluster=$('#sq').cloneNode(true);
@@ -284,7 +286,7 @@ function level(){
  const low=val(0),smoothBy=x=>1-exp(-dt*x);
  attack=max(attack*exp(-dt*5.5),max(0,low-bass));
  bass+=smoothBy(11)*(low-bass);mid+=smoothBy(12)*(val(1)-mid);high+=smoothBy(18)*(val(2)-high);
- if(!song.paused&&!still){
+ if(!song.paused&&!paused&&!motion.matches){
   const vs=[mid,high,bass,mid,high];
   for(let i=0;i<5;i++)bars[i].style.transform='scaleY('+(0.18+.82*clamp(vs[i]*(.89+.28*sin(9*t+i*2))))+')';
  }
@@ -366,10 +368,10 @@ function resize(){
  l=-ox/s;r=(w-ox)/s;bottom=(h-oy)/s;fadeBottom=bottom>940;
  draw(0);wake()
 }
-const nowMotion=()=>!still&&!document.hidden;
+const nowMotion=()=>!paused&&!motion.matches&&!document.hidden;
 function replay(){
  if(!ready)return;
- age=still?6:0;prev=0;
+ age=motion.matches?6:0;prev=0;
  head.classList.remove('show');brand.classList.remove('show');
  void brand.offsetWidth;
  head.classList.add('show');brand.classList.add('show');
@@ -378,8 +380,9 @@ function replay(){
 function wake(){if(ready&&!raf&&nowMotion())raf=requestAnimationFrame(loop)}
 function loop(ts){
  raf=0;if(!nowMotion())return;
- const delta=prev?min(.085,(ts-prev)*.001):0;
- if(prev&&delta<.014){wake();return}
+ if(!prev){prev=ts;wake();return}
+ const delta=min(.085,(ts-prev)*.001);
+ if(delta<.014){wake();return}
  prev=ts;
  if(age>1&&delta>.046)quality=max(.43,quality-.015);
  if(delta>0&&delta<.024)quality=min(1,quality+.004);
@@ -604,7 +607,7 @@ function go(to,run=false){
  $$('article').forEach((a,i)=>a.hidden=(i+1!==to));
  $$('nav button').forEach((a,i)=>{if(i===to)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
  if(to){page.scrollTop=0;page.querySelector('article:not([hidden]) h2').focus({preventScroll:true})}
- else if(run)replay()
+ else if(run)restart()
 }
 $$('nav button').forEach((b,i)=>b.onclick=()=>go(i,i===0&&tab===0));
 brand.onclick=()=>go(0,true);
@@ -614,18 +617,25 @@ for(let a of $$('article')){
 }
 page.onclick=e=>{if(links.classList.contains('expanded'))expand(false);else if(e.target===page)go(0)};
 function pause(on){
- still=on;document.body.classList.toggle('paused',on);prev=0;
- if(on){age=6;if(ready)draw(0)}else wake()
+ // Keep the last canvas frame. Only reset the timestamp so paused time is never drawn.
+ paused=on;prev=0;
+ document.body.classList.toggle('paused',on);
+ if(on)titleSvg.pauseAnimations();
+ else{titleSvg.unpauseAnimations();wake()}
+}
+function restart(){
+ if(paused)pause(false);
+ if(!motion.matches)replay()
 }
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'){if(links.classList.contains('expanded'))expand(false);else if(tab)go(0)}
  if(e.ctrlKey||e.altKey||e.metaKey||e.repeat)return;
- if(e.code==='KeyP')pause(!still);
+ if(e.code==='KeyP'&&!motion.matches)pause(!paused);
  if(e.code==='KeyM')sound.click();
- if(e.code==='KeyR'&&!tab)replay()
+ if(e.code==='KeyR'&&!tab)restart()
 });
 document.addEventListener('visibilitychange',()=>{prev=0;wake()});
-motion.addEventListener('change',()=>pause(motion.matches));
+motion.addEventListener('change',replay);
 window.addEventListener('resize',resize);
 new ResizeObserver(resize).observe(stage);
 art.onload=prepare;

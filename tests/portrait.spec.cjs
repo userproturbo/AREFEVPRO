@@ -1,6 +1,7 @@
 const { test, expect } = require('./browser.cjs');
 const { pathToFileURL } = require('node:url');
 const path = require('node:path');
+const sharp = require('sharp');
 
 const index = pathToFileURL(path.resolve(__dirname, '../index.html')).href;
 
@@ -43,13 +44,55 @@ async function expectStill(page) {
   expect(await frame(page)).toEqual(before);
 }
 
-test('портрет собирается повторно, P останавливает и возобновляет движение', async ({ page }) => {
+async function controlClock(page) {
+  const start = new Date('2026-01-01T00:00:00Z');
+  await page.clock.install({ time: start });
+  await page.clock.pauseAt(new Date(start.getTime() + 10000));
+}
+
+// Each fastForward delivers one animation frame. The first sets the scene's time origin.
+async function advance(page, ms) {
+  for (let elapsed = 0; elapsed < ms; elapsed += 40) await page.clock.fastForward(40);
+}
+
+async function canvasPixels(page) {
+  const png = await page.locator('canvas').evaluate(canvas => canvas.toDataURL());
+  return sharp(Buffer.from(png.split(',')[1], 'base64')).removeAlpha().raw().toBuffer();
+}
+
+for (const ms of [400, 800, 1400, 4000]) {
+  test(`P сохраняет кадр на ${ms} мс и продолжает с него`, async ({ page }) => {
+    await controlClock(page);
+    await openCover(page);
+    await advance(page, 40 + ms);
+    const before = await canvasPixels(page);
+    await page.keyboard.press('p');
+    expect((await canvasPixels(page)).equals(before), 'сразу после P').toBe(true);
+    await page.clock.fastForward(1200);
+    expect((await canvasPixels(page)).equals(before), 'во время паузы').toBe(true);
+    await page.keyboard.press('p');
+    await advance(page, 40);
+    expect((await canvasPixels(page)).equals(before), 'первый кадр при возобновлении').toBe(true);
+    await advance(page, 80);
+    const resumed = await canvasPixels(page);
+    expect(resumed.equals(before)).toBe(false);
+
+    // Only independent renders can differ slightly in rasterization. The paused
+    // frame comparisons above require exact byte equality.
+    await openCover(page);
+    await advance(page, 40 + ms + 80);
+    const control = await canvasPixels(page);
+    expect(resumed.length).toBe(control.length);
+    let difference = 0;
+    for (let i = 0; i < control.length; i++) difference += Math.abs(resumed[i] - control[i]);
+    expect(difference / control.length, 'средняя ошибка канала RGB (0–255)').toBeLessThan(0.001);
+  });
+}
+
+test('портрет собирается повторно после завершения вступления', async ({ page }) => {
   await openCover(page);
-  await page.keyboard.press('p');
-  await expectStill(page);
+  await expect(page.locator('h1 .word.two')).toHaveCSS('opacity', '1');
   const settled = await frame(page);
-  await page.keyboard.press('p');
-  await expect.poll(() => frame(page)).not.toEqual(settled);
 
   await page.keyboard.press('r');
   await expect.poll(async () => (await frame(page)).light).toBeLessThan(settled.light * 0.6);
@@ -60,13 +103,10 @@ test('портрет собирается повторно, P останавли
 
 test('реакция на нажатие отличается от обычного движения', async ({ page, isMobile }) => {
   // Compare identical time steps from the deterministic initial scene.
-  const start = new Date('2026-01-01T00:00:00Z');
-  await page.clock.install({ time: start });
-  await page.clock.pauseAt(new Date(start.getTime() + 10000));
+  await controlClock(page);
   async function render(press) {
     await openCover(page);
-    await page.keyboard.press('p');
-    await page.keyboard.press('p');
+    await advance(page, 40 + 3600);
     if (press) {
       if (isMobile) await page.touchscreen.tap(205, 470);
       else await page.mouse.click(1000, 250);
@@ -139,17 +179,70 @@ test('встроенная музыка, индикатор, M и повтор �
   await expect(song).toHaveJSProperty('paused', false);
 });
 
-test('reduced motion показывает неподвижную обложку', async ({ page }) => {
+test('reduced motion показывает неподвижную обложку даже после P и повтора', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openCover(page);
   await expectStill(page);
   expect(await ink(page)).toEqual([purple, purple, purple]);
-  await expect(page.locator(".brand-light")).toHaveCSS("opacity", "0");
-  await expect(page.locator(".pixels rect")).toHaveCount(45);
+  await expect(page.locator('.brand-light')).toHaveCSS('opacity', '0');
+  await expect(page.locator('.pixels rect')).toHaveCount(45);
   expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
   const still = await frame(page);
+  await page.keyboard.press('p');
+  await expectStill(page);
+  await page.keyboard.press('r');
+  await page.locator('.brand').click();
+  await expectStill(page);
+  expect(await frame(page)).toEqual(still);
+  expect(await ink(page)).toEqual([purple, purple, purple]);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await expect.poll(() => frame(page)).not.toEqual(still);
+});
+
+test('на паузе все разделы читаются, возврат сохраняет портрет и SVG', async ({ page, isMobile }) => {
+  await openCover(page);
+  await expect(page.locator('h1 .word.two')).toHaveCSS('opacity', '1');
+  await page.keyboard.press('p');
+  const svg = page.locator('h1 svg');
+  const timers = () => svg.evaluate(el => ({
+    svg: el.getCurrentTime(),
+    css: el.getAnimations({ subtree: true }).map(a => a.currentTime),
+  }));
+  await expectStill(page);
+  const frozen = await timers();
+  const canvas = await canvasPixels(page);
+  await expect(page.locator('.flight').first()).toHaveCSS('visibility', 'visible');
+  for (const label of ['Проекты', 'Журнал', 'Обо мне']) {
+    if (isMobile) await page.locator('#menu').tap();
+    await page.getByRole('button', { name: label, exact: true }).click();
+    await expect(page.locator('#page')).toHaveCSS('opacity', '1');
+    await expect(page.locator('article:visible h2')).toBeFocused();
+    await expect(page.locator('h1')).toBeHidden();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('h1')).toBeVisible();
+    expect(await timers()).toEqual(frozen);
+    expect((await canvasPixels(page)).equals(canvas)).toBe(true);
+  }
+  await page.keyboard.press('p');
+  await expect.poll(async () => (await timers()).svg).toBeGreaterThan(frozen.svg);
+});
+
+test('R и логотип снимают паузу и запускают обложку заново', async ({ page, isMobile }) => {
+  await openCover(page);
+  for (const trigger of ['r', 'logo']) {
+    await expect.poll(() => ink(page)).toEqual([purple, purple, purple]);
+    await page.keyboard.press('p');
+    await expectStill(page);
+    const settled = await frame(page);
+    if (trigger === 'r') await page.keyboard.press('r');
+    else if (isMobile) await page.locator('.brand').tap();
+    else await page.locator('.brand').click();
+    expect(await ink(page)).toEqual([white, white, white]);
+    expect((await frame(page)).light).toBeLessThan(settled.light * 0.6);
+    expect(await page.locator('h1 svg').evaluate(svg => svg.animationsPaused())).toBe(false);
+    await expect.poll(async () => (await frame(page)).light).toBeGreaterThan(settled.light * 0.85);
+    await expect(page.locator('h1 .word.two')).toHaveCSS('opacity', '1');
+  }
 });
 
 const white = 'rgb(255, 255, 255)';

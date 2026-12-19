@@ -119,7 +119,9 @@ details p{margin-top:0}
 @media(min-aspect-ratio: 11/10) and (max-aspect-ratio: 3/2){h1{width:43%}}
 @media(max-height:500px) and (orientation:landscape){:root{--bar:46px}nav button{height:40px}h1{width:42%;top:44%}nav{max-height:calc(100dvh - var(--bar));overflow:auto}nav button{flex:none}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.flight{display:none}.pro{fill:#8056ff}}
-.paused *{animation-play-state:paused!important}.paused .flight{opacity:0;visibility:hidden}
+.paused .brand *,.paused h1 *{animation-play-state:paused!important}
+/* Keep the paused title's animation timelines alive behind a section. */
+.paused h1[hidden]{display:block!important;visibility:hidden}
 </style></head>
 <body>
 <header>

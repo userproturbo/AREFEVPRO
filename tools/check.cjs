@@ -13,6 +13,7 @@ const $=q=>e[q]??=stub();
 e['#artwork']={textContent:embedded('artwork')};e['#frequency']={textContent:embedded('frequency')};
 e.canvas=Object.assign(canvas,stub(),{getBoundingClientRect:()=>({x:0,y:60})});
 e.main={clientWidth:1280,clientHeight:660};
+e['h1 svg']={pauseAnimations(){this.paused=true},unpauseAnimations(){this.paused=false}};
 const song=e['#song']={paused:true,currentTime:0,async play(){this.paused=false;this.onplay()},pause(){this.paused=true;this.onpause()}};
 let tick,resize,mobile={matches:false,addEventListener(){}};
 const env={document:{querySelector:$,querySelectorAll:s=>multi[s]??=Array.from({length:s==='use[href="#sq"]'?0:s==='article'?3:s==='nav button'?4:5},stub),createElement:q=>q==='canvas'?createCanvas(1,1):stub(),addEventListener(key,f){callbacks[key]=f},body:stub()},innerHeight:720,atob,matchMedia:q=>q.includes('aspect')?mobile:stub(),requestAnimationFrame:f=>{tick=f;return 1},ResizeObserver:class{observe(){}},window:{addEventListener(key,f){resize=f}},console,Math,Uint8Array,Float32Array,Image:class{constructor(){return photo}}};
@@ -23,7 +24,8 @@ assert(song.paused);await e['#sound'].onclick();assert(!song.paused);assert.equa
 callbacks.pointermove({clientX:802,clientY:360});callbacks.pointerdown({clientX:802,clientY:360});tick(t+=20);assert.notEqual(state,hash());
 callbacks.keydown({code:'KeyM'});assert(song.paused);callbacks.keydown({code:'KeyR'});tick(t+=50);
 for(let i of [1,2,3]){multi['nav button'][i].onclick();assert.equal(e['#page'].hidden,false);assert.equal(multi.article[i-1].hidden,false);callbacks.keydown({key:'Escape'});assert.equal(e['#page'].hidden,true)}
-callbacks.keydown({code:'KeyP'});state=hash();tick(t+=50);assert.equal(state,hash());callbacks.keydown({code:'KeyP'});
+state=hash();callbacks.keydown({code:'KeyP'});assert.equal(state,hash());assert(e['h1 svg'].paused);
+tick(t+=50);assert.equal(state,hash());callbacks.keydown({code:'KeyP'});assert(!e['h1 svg'].paused);
 for(let [w,h] of [[390,844],[320,568],[768,1024],[1180,820],[1920,1080],[2560,1080],[844,390]]){
  e.main.clientWidth=w;e.main.clientHeight=h-60;mobile.matches=w/h<=1.1;env.innerHeight=h;resize();tick(t+=50);assert.equal(canvas.width,w);assert.equal(canvas.height,h-60);
 }e['#menu'].onclick();assert.equal(e['#menu']['aria-expanded'],'true');multi['nav button'][1].onclick();assert.equal(e['#menu']['aria-expanded'],'false');e['.brand'].onclick();assert.equal(e['#page'].hidden,true);
