@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#010614">
+<title>AREFEVPRO — Цифровой журнал</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--blue:#3263ff;--pad:4.15vw;--bar:clamp(60px,3.98vw,90px);background:#010614;color:#f6f8ff;font-family:Arial,Helvetica,sans-serif}
+html,body{margin:0;width:100%;height:100%;overflow:hidden}
+body{height:100dvh;display:flex;flex-direction:column}
+button,a,summary{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button{border:none;background:none;padding:0}
+:focus-visible{outline:2px solid #6feaff;outline-offset:3px}
+header{height:var(--bar);flex:none;position:relative;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 var(--pad);background:linear-gradient(109deg,#010510,#010a1b 80%,#010716);z-index:5;font-size:clamp(15px,1.2vw,27px)}
+header:after{content:'';position:absolute;bottom:0;left:2.4%;right:2.4%;height:1px;background:#a5bdd85c}
+.brand{width:clamp(158px,15.2vw,345px);padding:10px 0}
+svg{display:block;width:100%;overflow:visible}
+nav{display:flex;align-items:stretch;height:100%;gap:3.45vw}
+nav button{position:relative;transition:color .25s}
+nav button:hover,#sound:hover,.close:hover{color:#90c5ff}
+nav button:after{content:'';position:absolute;left:0;right:0;height:clamp(2px,.21vw,5px);bottom:10%;background:var(--blue);transform:scaleX(0);transition:transform .28s}
+nav button[aria-current]:after{transform:scaleX(1)}
+.controls{justify-self:end;display:flex;align-items:center;gap:21px}
+#sound{display:flex;align-items:center;gap:1vw;min-height:44px;font-size:.93em;transition:color .24s;white-space:nowrap}
+.meter{height:clamp(24px,1.8vw,40px);width:clamp(24px,1.8vw,40px);display:flex;align-items:center;justify-content:space-between}
+.meter i{height:100%;width:8%;background:linear-gradient(#649cff,#1441ff);border-radius:1px;transform:scaleY(var(--v))}
+#sound[aria-pressed=true] i{box-shadow:0 0 8px #276affaa;background:#66bbff}
+#menu{display:none}
+main{position:relative;flex:1;isolation:isolate;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation}
+h1{position:absolute;width:min(45.46%, 100vh);left:1.55%;top:41.5%;transform:translateY(-50%);margin:0;pointer-events:none;user-select:none;filter:drop-shadow(0 1px 14px #00041566)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.flash{animation:glow 6s ease infinite}
+@keyframes glow{0%,68%,100%{fill:#2455ff}74%{fill:#c4faff;filter:drop-shadow(0 0 10px #365bff)}}
+.flight{animation:trace 5s infinite}
+.flight:last-child{animation-delay:-2.5s}
+@keyframes trace{0%,48%,100%{opacity:0}6%,39%{opacity:1}}
+@keyframes appear{from{opacity:0;filter:blur(8px);translate:-11px 0}to{opacity:1;filter:blur(0);translate:0 0}}
+.show .word,.show .circuit{animation:appear 1.05s .55s both}
+.show .word.two{animation-delay:.72s}
+.show .circuit{animation-delay:.2s}
+#page{position:absolute;inset:0;overflow:auto;background:linear-gradient(95deg,#010717 0%,#02091bfa 38%,#010615ad 69%,#02071637);padding:clamp(34px,7vh,110px) 6.6vw 10vh;animation:appear .38s both;scrollbar-color:#2159b6 transparent}
+article{width:min(640px,48vw);position:relative}
+article h2{outline:none;padding-right:42px;margin:0 0 .6em;font-size:clamp(40px,4.6vw,80px);letter-spacing:-.04em;font-weight:600}
+article h3{margin:1em 0 0;font-weight:500;font-size:clamp(20px,1.75vw,32px)}
+article p{font-size:clamp(16px,1.15vw,22px);line-height:1.55;color:#c6d5f3;max-width:51ch;margin:.7em 0 1.5em}
+article small{display:block;color:#89adff;letter-spacing:.14em;text-transform:uppercase;font:13px monospace;letter-spacing:.13em;margin-bottom:20px}
+details{border-top:1px solid #25416f}
+details:last-of-type{border-bottom:1px solid #25416f}
+summary{display:flex;align-items:center;justify-content:space-between;font-size:clamp(18px,1.55vw,28px);padding:1em 0;gap:16px;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary:after{content:'+';font-size:1.3em;color:#76a1ff}
+[open] summary:after{content:'−'}
+details p{margin-top:0}
+.close{position:absolute;top:0;right:0;width:44px;height:44px;font-size:33px;color:#b1ccff;font-weight:300}
+#msg{position:absolute;bottom:2vh;left:5vw;background:#091533;padding:14px;border:1px solid #264daf}
+[hidden]{display:none!important}
+@media(max-aspect-ratio: 11/10){
+ h1{width:min(84%,70vh);left:50%;top:4%;transform:translateX(-50%)}
+ #page{background:#010717ee}
+ article{width:100%;max-width:650px;margin:auto}
+}
+@media(max-width:850px){
+ :root{--bar:58px;--pad:5vw}
+ .brand{width:clamp(143px,34vw,185px)}
+ header{display:flex;justify-content:space-between}
+ #menu{width:28px;height:44px;display:grid;align-content:center;justify-content:end;gap:6px}
+ #menu i{height:1.5px;width:25px;background:white;transition:.24s}
+ #menu[aria-expanded=true] i:first-child{transform:translateY(3.75px) rotate(45deg)}
+ #menu[aria-expanded=true] i+ i{transform:translateY(-3.75px) rotate(-45deg)}
+ nav{display:none;position:absolute;inset:100% 0 auto;background:#010817fa;flex-direction:column;align-items:flex-start;height:auto;gap:0;padding:16px 6vw 24px;box-shadow:0 30px 60px #01081799;border-bottom:1px solid #26417a}
+ nav.expanded{display:flex}
+ nav button{height:49px;font-size:20px}
+ .meter{width:25px;height:25px}
+ .controls{gap:24px}
+ #sound{width:auto;min-width:36px;justify-content:center}
+}
+@media(max-width:590px){#sound span{display:none}}
+@media(min-aspect-ratio: 11/10) and (max-aspect-ratio: 3/2){h1{width:43%}}
+@media(max-height:500px) and (orientation:landscape){:root{--bar:46px}nav button{height:40px}h1{width:42%;top:44%}nav{max-height:calc(100dvh - var(--bar));overflow:auto}nav button{flex:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.flight{display:none}}
+.paused *{animation-play-state:paused!important}.paused .flight{opacity:0;visibility:hidden}
+</style></head>
+<body>
+<header>
+<button class="brand" aria-label="AREFEVPRO — на главную, повторить появление портрета" title="Повторить анимацию">@@logo@@</button>
+<nav id="links" aria-label="Основное меню"><button aria-current="page">Главная</button><button>Проекты</button><button>Журнал</button><button>Обо мне</button></nav>
+<div class="controls"><button id="sound" aria-label="Включить звук" aria-pressed="false"><div class="meter" aria-hidden="true"><i style="--v:.36"></i><i style="--v:.65"></i><i style="--v:1"></i><i style="--v:.58"></i><i style="--v:.35"></i></div><span>Включить звук</span></button>
+<button aria-controls="links" aria-expanded="false" aria-label="Меню" id="menu"><i></i><i></i></button></div>
+</header>
+<main>
+<canvas aria-hidden="true"></canvas>
+<h1 class="show"><span class="sr">Цифровой журнал</span>@@title@@</h1>
+<section id="page" hidden>
+<article hidden><small>01 / Мастерская</small><h2 tabindex="-1">Проекты</h2>
+<details open><summary>Робот на двух колёсах</summary><p>Хочу собрать маленького робота, который сам держит равновесие. Начну с простого опыта — слегка наклоню корпус и посмотрю, как быстро колёса успеют под него подкатиться.</p></details>
+<details><summary>Robot Fix</summary><p>Мой долгосрочный проект — большой самобалансирующийся робот. Сначала на настольной модели проверю, как работают датчики, приводы и управление балансом.</p></details>
+<details><summary>RopeScan</summary><p>Идея для сообщества роупджамперов. Программа ищет анонсы прыжков в группах ВКонтакте и собирает их в одном Telegram-канале.</p></details></article>
+<article hidden><small>02 / Записи</small><h2 tabindex="-1">Журнал</h2>
+<details open><summary>С чего начинается баланс</summary><p>Попробуй удержать карандаш вертикально на ладони. Как только он наклоняется, рука движется в ту же сторону. У моего робота вместо ладони будут два колеса.</p><p>На первом испытании хочу вывести на один график угол наклона и скорость колёс. Так будет видно, в какой момент робот начинает догонять падающий корпус.</p></details>
+<details><summary>Как звучит портрет</summary><p>В этом портрете есть несколько слоёв движения. Низкие частоты раскачивают волну, а на высоких вспыхивают отдельные точки. Проведи курсором по волосам, чтобы увидеть, как расходятся частицы.</p></details>
+<details><summary>Зачем я веду журнал</summary><p>Чертежи остаются в папках, идеи — в переписке, фотографии — в телефоне. Хочу собирать их здесь, чтобы можно было проследить весь путь от первого наброска до рабочего устройства.</p></details></article>
+<article hidden><small>03 / Обо мне</small><h2 tabindex="-1">Олег Арефьев</h2><p>Мне интересны робототехника, программирование и роупджампинг. В этом журнале я собираю свои проекты, заметки и идеи.</p><p>Сейчас разбираюсь, как научить двухколёсного робота держать равновесие. А ещё работаю над RopeScan, чтобы анонсы прыжков разных команд было проще находить.</p></article>
+</section>
+<div role="status" id="msg" hidden></div></main>
+<audio id="song" preload="none" loop src="data:audio/mpeg;base64,@@audio@@"></audio>
+<script id="frequency" type="application/octet-stream">@@pulse@@</script>
+<script id="artwork" type="application/octet-stream">@@photo@@</script>
+<script>@@js@@</script></body></html>
