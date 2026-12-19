@@ -183,7 +183,7 @@ test('reduced motion показывает неподвижную обложку 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openCover(page);
   await expectStill(page);
-  expect(await ink(page)).toEqual([purple, purple, purple]);
+  await expectGradient(page);
   await expect(page.locator('.brand-light')).toHaveCSS('opacity', '0');
   await expect(page.locator('.pixels rect')).toHaveCount(45);
   expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
@@ -192,9 +192,10 @@ test('reduced motion показывает неподвижную обложку 
   await expectStill(page);
   await page.keyboard.press('r');
   await page.locator('.brand').click();
+  await page.mouse.move(0, 0);
   await expectStill(page);
   expect(await frame(page)).toEqual(still);
-  expect(await ink(page)).toEqual([purple, purple, purple]);
+  await expectGradient(page);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await expect.poll(() => frame(page)).not.toEqual(still);
 });
@@ -230,14 +231,14 @@ test('на паузе все разделы читаются, возврат с�
 test('R и логотип снимают паузу и запускают обложку заново', async ({ page, isMobile }) => {
   await openCover(page);
   for (const trigger of ['r', 'logo']) {
-    await expect.poll(() => ink(page)).toEqual([purple, purple, purple]);
+    await expect.poll(() => coverOpacity(page)).toEqual([0, 0, 0]);
     await page.keyboard.press('p');
     await expectStill(page);
     const settled = await frame(page);
     if (trigger === 'r') await page.keyboard.press('r');
     else if (isMobile) await page.locator('.brand').tap();
     else await page.locator('.brand').click();
-    expect(await ink(page)).toEqual([white, white, white]);
+    expect(await coverOpacity(page)).toEqual([1, 1, 1]);
     expect((await frame(page)).light).toBeLessThan(settled.light * 0.6);
     expect(await page.locator('h1 svg').evaluate(svg => svg.animationsPaused())).toBe(false);
     await expect.poll(async () => (await frame(page)).light).toBeGreaterThan(settled.light * 0.85);
@@ -246,8 +247,43 @@ test('R и логотип снимают паузу и запускают обл
 });
 
 const white = 'rgb(255, 255, 255)';
-const purple = 'rgb(128, 86, 255)';
-const ink = page => page.locator('.pro > *').evaluateAll(nodes => nodes.map(n => getComputedStyle(n).fill));
+const coverOpacity = page => page.locator('.pro-cover rect')
+  .evaluateAll(nodes => nodes.map(n => Number(getComputedStyle(n).opacity)));
+
+async function expectGradient(page) {
+  const stops = selector => page.locator(selector + ' stop').evaluateAll(nodes =>
+    nodes.map(n => [Number(n.getAttribute('offset')), n.getAttribute('stop-color')])
+  );
+  const tint = await stops('#tint');
+  expect(tint).toEqual([[0, '#0036ff'], [0.46, '#194aff'], [1, '#9bb3ff']]);
+  expect(await stops('#pro-tint')).toEqual(tint);
+
+  // Check both sides of each glyph in the actual header. A gradient restarted
+  // on each letter would have the right stops but the wrong pixels.
+  const box = await page.locator('.brand svg').boundingBox();
+  const header = await page.locator('header').screenshot();
+  const { data, info } = await sharp(header).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const dpr = info.width / page.viewportSize().width;
+  function colorAt(x, y) {
+    const px = Math.floor((box.x + x * box.width / 1070) * dpr);
+    const py = Math.floor((box.y + y * box.height / 138) * dpr);
+    const offset = (py * info.width + px) * info.channels;
+    return Array.from(data.subarray(offset, offset + 3));
+  }
+  expect(colorAt(180, 84)).toEqual([255, 255, 255]);
+  expect(colorAt(106, 89)).toEqual([36, 85, 255]);
+  for (const [x, y] of [[736, 84], [814, 70], [849, 84], [929, 69], [961, 84], [1054, 84]]) {
+    const u = (x - 724) / (1066 - 724);
+    const [start, end, t] = u < .46
+      ? [[0, 54, 255], [25, 74, 255], u / .46]
+      : [[25, 74, 255], [155, 179, 255], (u - .46) / .54];
+    const actual = colorAt(x, y);
+    for (let c = 0; c < 3; c++) {
+      const expected = start[c] + t * (end[c] - start[c]);
+      expect(Math.abs(actual[c] - expected), 'PRO x=' + x + ' RGB=' + actual).toBeLessThan(5);
+    }
+  }
+}
 
 test('волна одного прохода, порядок PRO и неизменная геометрия', async ({ page, isMobile }) => {
   await openCover(page);
@@ -265,29 +301,36 @@ test('волна одного прохода, порядок PRO и неизме
       const style = selector => getComputedStyle(el.querySelector(selector));
       return {
         opacity: Number(style('.brand-light').opacity),
-        pro: [...el.querySelectorAll('.pro > *')].map(n => getComputedStyle(n).fill),
+        cover: [...el.querySelectorAll('.pro-cover rect')].map(n => Number(getComputedStyle(n).opacity)),
+        wave: style('#wave-ink stop').stopColor,
+        glow: style('.brand-light').filter,
         prefix: style('#letters').fill, crossbar: style('.crossbar').fill,
-        iterations: sweep.effect.getTiming().iterations,
+        timing: sweep.effect.getTiming(),
       };
     });
   });
   for (const sample of samples) {
     expect(sample.prefix).toBe(white);
     expect(sample.crossbar).toBe('rgb(36, 85, 255)');
-    expect(sample.iterations).toBe(1);
+    expect(sample.timing).toMatchObject({ iterations: 1, delay: 700, duration: 2650 });
   }
-  expect(samples[0].pro).toEqual([white, white, white]);
+  expect(samples[0].cover).toEqual([1, 1, 1]);
   expect(samples[0].opacity).toBe(0);
   expect(samples[1]).toEqual(samples[0]);
   expect(samples[2].opacity).toBe(1);
-  expect(samples[3].pro[0]).toBe(purple);
-  expect(samples[3].pro[2]).toBe(white);
-  expect(samples[4].pro).toEqual([purple, purple, white]);
-  expect(samples[5].pro).toEqual([purple, purple, purple]);
+  expect(samples[2].wave).toBe('rgb(36, 85, 255)');
+  expect(samples[3].cover[0]).toBe(0);
+  expect(samples[3].cover[2]).toBe(1);
+  expect(samples[4].cover).toEqual([0, 0, 1]);
+  expect(samples[4].wave).toBe('rgb(101, 189, 255)');
+  expect(samples[5].cover).toEqual([0, 0, 0]);
+  expect(samples[5].glow).toContain('rgb(101, 189, 255)');
   expect(samples[5].opacity).toBe(0);
   expect(samples[6]).toEqual(samples[5]);
+  await expectGradient(page);
   if (!isMobile) {
     await logo.hover();
+    await expect(logo.locator('.pro')).toHaveCSS('filter', /rgba\(101, 189, 255,/);
     for (const part of ['.pro', '.crossbar']) await expect(logo.locator(part)).not.toHaveCSS('filter', 'none');
     await page.mouse.move(0, 0);
     for (const part of ['.pro', '.crossbar']) await expect(logo.locator(part)).toHaveCSS('filter', 'none');
@@ -325,14 +368,14 @@ test('пауза и повтор волны и квадратов через P, 
   await page.keyboard.press('p');
   await expect.poll(async () => (await state()).wave[0]).toBeGreaterThan(frozen.wave[0]);
   await expect.poll(async () => (await state()).pixels[0]).toBeGreaterThan(frozen.pixels[0]);
-  await expect.poll(() => ink(page)).toEqual([purple, purple, purple]);
+  await expect.poll(() => coverOpacity(page)).toEqual([0, 0, 0]);
   if (isMobile) await logo.tap();
   else await logo.click();
-  expect(await ink(page)).toEqual([white, white, white]);
+  expect(await coverOpacity(page)).toEqual([1, 1, 1]);
   for (let i = 0; i < 3; i++) await page.keyboard.press('r');
   const reset = await state();
   expect(reset.wave).toHaveLength(1);
   expect(reset.wave[0]).toBeLessThan(700);
   expect(reset.pixels).toHaveLength(45);
-  await expect.poll(() => ink(page)).toEqual([purple, purple, purple]);
+  await expect.poll(() => coverOpacity(page)).toEqual([0, 0, 0]);
 });

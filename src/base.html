@@ -33,27 +33,29 @@ h1{position:absolute;width:min(45.46%, 100vh);left:1.55%;top:41.5%;transform:tra
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .pro,.crossbar{transition:filter .38s ease}
 @media(hover:hover){
- .brand:hover .pro{filter:drop-shadow(0 0 14px #8056ffac)}
+ .brand:hover .pro{filter:drop-shadow(0 0 14px #65bdffac)}
  .brand:hover .crossbar{filter:drop-shadow(0 0 13px #65bdff)}
 }
 /* The gradient moves inside the glyph mask. Only the masked ink casts light. */
 .brand.show .brand-light{animation:light 2.65s .7s both}
 .brand.show .brand-light rect{animation:sweep 2.65s .7s cubic-bezier(.35,.07,.63,.95) both}
-.brand.show #wave-ink stop{animation:violet .45s 1.86s both}
-.brand.show #wave-ink stop[stop-color="#65bdff"]{--tone:#a78bff}
-.brand.show #wave-ink stop[stop-color="#e1f6ff"]{--tone:#f1edff}
-.brand.show .pro>*{animation:retain .19s 2.1s both}
-.brand.show .pro>:nth-child(2){animation-delay:2.28s}
-.brand.show .pro>:nth-child(3){animation-delay:2.47s}
+.brand.show #wave-ink stop{animation:sky .45s 1.86s both}
+.brand.show #wave-ink stop[stop-color="#65bdff"]{--tone:#bceaff}
+.brand.show #wave-ink stop[stop-color="#e1f6ff"]{--tone:#f0faff}
+/* Reveal one continuous gradient, keeping the original per-letter timing. */
+@media(prefers-reduced-motion:no-preference){.brand .pro-cover{display:inline}}
+.brand.show .pro-cover rect{animation:reveal .19s 2.1s both}
+.brand.show .pro-cover rect:nth-child(2){animation-delay:2.28s}
+.brand.show .pro-cover rect:nth-child(3){animation-delay:2.47s}
 @keyframes sweep{from{transform:translateX(-212px)}to{transform:translateX(1070px)}}
 @keyframes light{
  0%,100%{opacity:0}
  7%,82%{opacity:1}
  0%,45%{filter:drop-shadow(0 0 9px #65bdff) drop-shadow(0 0 26px #2455ff)}
- 67%,100%{filter:drop-shadow(0 0 9px #a78bff) drop-shadow(0 0 23px #8056ff)}
+ 67%,100%{filter:drop-shadow(0 0 9px #9bb3ff) drop-shadow(0 0 23px #65bdff)}
 }
-@keyframes violet{to{stop-color:var(--tone,#8056ff)}}
-@keyframes retain{from{fill:white}to{fill:#8056ff}}
+@keyframes sky{to{stop-color:var(--tone,#65bdff)}}
+@keyframes reveal{from{opacity:1}to{opacity:0}}
 .show .pixels rect{
  transform-box:fill-box;transform-origin:center;
  animation:assemble .52s var(--enter) backwards,
@@ -118,7 +120,7 @@ details p{margin-top:0}
 @media(max-width:590px){#sound span{display:none}}
 @media(min-aspect-ratio: 11/10) and (max-aspect-ratio: 3/2){h1{width:43%}}
 @media(max-height:500px) and (orientation:landscape){:root{--bar:46px}nav button{height:40px}h1{width:42%;top:44%}nav{max-height:calc(100dvh - var(--bar));overflow:auto}nav button{flex:none}}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.flight{display:none}.pro{fill:#8056ff}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.flight{display:none}}
 .paused .brand *,.paused h1 *{animation-play-state:paused!important}
 /* Keep the paused title's animation timelines alive behind a section. */
 .paused h1[hidden]{display:block!important;visibility:hidden}

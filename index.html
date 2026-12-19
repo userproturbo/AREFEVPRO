@@ -33,27 +33,29 @@ h1{position:absolute;width:min(45.46%, 100vh);left:1.55%;top:41.5%;transform:tra
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .pro,.crossbar{transition:filter .38s ease}
 @media(hover:hover){
- .brand:hover .pro{filter:drop-shadow(0 0 14px #8056ffac)}
+ .brand:hover .pro{filter:drop-shadow(0 0 14px #65bdffac)}
  .brand:hover .crossbar{filter:drop-shadow(0 0 13px #65bdff)}
 }
 /* The gradient moves inside the glyph mask. Only the masked ink casts light. */
 .brand.show .brand-light{animation:light 2.65s .7s both}
 .brand.show .brand-light rect{animation:sweep 2.65s .7s cubic-bezier(.35,.07,.63,.95) both}
-.brand.show #wave-ink stop{animation:violet .45s 1.86s both}
-.brand.show #wave-ink stop[stop-color="#65bdff"]{--tone:#a78bff}
-.brand.show #wave-ink stop[stop-color="#e1f6ff"]{--tone:#f1edff}
-.brand.show .pro>*{animation:retain .19s 2.1s both}
-.brand.show .pro>:nth-child(2){animation-delay:2.28s}
-.brand.show .pro>:nth-child(3){animation-delay:2.47s}
+.brand.show #wave-ink stop{animation:sky .45s 1.86s both}
+.brand.show #wave-ink stop[stop-color="#65bdff"]{--tone:#bceaff}
+.brand.show #wave-ink stop[stop-color="#e1f6ff"]{--tone:#f0faff}
+/* Reveal one continuous gradient, keeping the original per-letter timing. */
+@media(prefers-reduced-motion:no-preference){.brand .pro-cover{display:inline}}
+.brand.show .pro-cover rect{animation:reveal .19s 2.1s both}
+.brand.show .pro-cover rect:nth-child(2){animation-delay:2.28s}
+.brand.show .pro-cover rect:nth-child(3){animation-delay:2.47s}
 @keyframes sweep{from{transform:translateX(-212px)}to{transform:translateX(1070px)}}
 @keyframes light{
  0%,100%{opacity:0}
  7%,82%{opacity:1}
  0%,45%{filter:drop-shadow(0 0 9px #65bdff) drop-shadow(0 0 26px #2455ff)}
- 67%,100%{filter:drop-shadow(0 0 9px #a78bff) drop-shadow(0 0 23px #8056ff)}
+ 67%,100%{filter:drop-shadow(0 0 9px #9bb3ff) drop-shadow(0 0 23px #65bdff)}
 }
-@keyframes violet{to{stop-color:var(--tone,#8056ff)}}
-@keyframes retain{from{fill:white}to{fill:#8056ff}}
+@keyframes sky{to{stop-color:var(--tone,#65bdff)}}
+@keyframes reveal{from{opacity:1}to{opacity:0}}
 .show .pixels rect{
  transform-box:fill-box;transform-origin:center;
  animation:assemble .52s var(--enter) backwards,
@@ -118,7 +120,7 @@ details p{margin-top:0}
 @media(max-width:590px){#sound span{display:none}}
 @media(min-aspect-ratio: 11/10) and (max-aspect-ratio: 3/2){h1{width:43%}}
 @media(max-height:500px) and (orientation:landscape){:root{--bar:46px}nav button{height:40px}h1{width:42%;top:44%}nav{max-height:calc(100dvh - var(--bar));overflow:auto}nav button{flex:none}}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.flight{display:none}.pro{fill:#8056ff}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.flight{display:none}}
 .paused .brand *,.paused h1 *{animation-play-state:paused!important}
 /* Keep the paused title's animation timelines alive behind a section. */
 .paused h1[hidden]{display:block!important;visibility:hidden}
@@ -130,6 +132,16 @@ details p{margin-top:0}
   <defs>
     <path id="R" fill-rule="evenodd" d="M0 0H63C89 0 104 13 104 35C104 52 95 64 77 68L109 100H75L46 70H24V100H0ZM24 21V49H62C74 49 80 44 80 35C80 26 74 21 62 21Z"/>
     <path id="E" d="M0 0H94V21H24V39H90V60H24V79H95V100H0Z"/>
+    <g id="pro-glyphs" transform="translate(168 34)" fill="#fff">
+      <path fill-rule="evenodd" d="M556 0H618C644 0 659 14 659 36C659 58 644 72 618 72H580V100H556ZM580 21V51H617C629 51 635 46 635 36C635 26 629 21 617 21Z"/>
+      <use xlink:href="#R" x="669"/>
+      <path fill-rule="evenodd" transform="translate(779 0)" d="M60 -2C98 -2 119 17 119 50S98 102 60 102S1 83 1 50S22 -2 60 -2ZM60 20C37 20 26 30 26 50S37 80 60 80S94 70 94 50S83 20 60 20Z"/>
+    </g>
+    <linearGradient id="pro-tint" gradientUnits="userSpaceOnUse" x1="724" x2="1066" y1="0" y2="0">
+      <stop offset="0" stop-color="#0036ff"/>
+      <stop offset=".46" stop-color="#194aff"/>
+      <stop offset="1" stop-color="#9bb3ff"/>
+    </linearGradient>
     <linearGradient id="wave-ink" x1="0" x2="1" y1=".42" y2=".58">
       <stop stop-color="#2455ff" stop-opacity="0"/>
       <stop offset=".24" stop-color="#2455ff" stop-opacity=".85"/>
@@ -142,6 +154,7 @@ details p{margin-top:0}
     </linearGradient>
     <mask id="letter-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="1070" height="138" style="mask-type:alpha">
       <use xlink:href="#letters"/>
+      <use xlink:href="#pro-glyphs"/>
     </mask>
   </defs>
   <g id="letters" fill="#fff">
@@ -152,10 +165,15 @@ details p{margin-top:0}
       <path d="M225 0H318V21H249V42H312V63H249V100H225Z"/>
       <use xlink:href="#E" x="330"/>
       <path d="M431 0H459L490 71L522 0H549L503 100H477Z"/>
-      <g class="pro">
-        <path fill-rule="evenodd" d="M556 0H618C644 0 659 14 659 36C659 58 644 72 618 72H580V100H556ZM580 21V51H617C629 51 635 46 635 36C635 26 629 21 617 21Z"/>
-        <use xlink:href="#R" x="669"/>
-        <path fill-rule="evenodd" transform="translate(779 0)" d="M60 -2C98 -2 119 17 119 50S98 102 60 102S1 83 1 50S22 -2 60 -2ZM60 20C37 20 26 30 26 50S37 80 60 80S94 70 94 50S83 20 60 20Z"/>
+    </g>
+  </g>
+  <g class="pro">
+    <g mask="url(#letter-mask)">
+      <rect x="720" width="350" height="138" fill="url(#pro-tint)"/>
+      <g class="pro-cover" fill="#fff" display="none">
+        <rect x="720" width="113" height="138"/>
+        <rect x="831" width="117" height="138"/>
+        <rect x="947" width="123" height="138"/>
       </g>
     </g>
   </g>
