@@ -31,8 +31,47 @@ main{position:relative;flex:1;isolation:isolate;overflow:hidden}
 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation}
 h1{position:absolute;width:min(45.46%, 100vh);left:1.55%;top:41.5%;transform:translateY(-50%);margin:0;pointer-events:none;user-select:none;filter:drop-shadow(0 1px 14px #00041566)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.flash{animation:glow 6s ease infinite}
-@keyframes glow{0%,68%,100%{fill:#2455ff}74%{fill:#c4faff;filter:drop-shadow(0 0 10px #365bff)}}
+.pro,.crossbar{transition:filter .38s ease}
+@media(hover:hover){
+ .brand:hover .pro{filter:drop-shadow(0 0 14px #8056ffac)}
+ .brand:hover .crossbar{filter:drop-shadow(0 0 13px #65bdff)}
+}
+/* The gradient moves inside the glyph mask. Only the masked ink casts light. */
+.brand.show .brand-light{animation:light 2.65s .7s both}
+.brand.show .brand-light rect{animation:sweep 2.65s .7s cubic-bezier(.35,.07,.63,.95) both}
+.brand.show #wave-ink stop{animation:violet .45s 1.86s both}
+.brand.show #wave-ink stop[stop-color="#65bdff"]{--tone:#a78bff}
+.brand.show #wave-ink stop[stop-color="#e1f6ff"]{--tone:#f1edff}
+.brand.show .pro>*{animation:retain .19s 2.1s both}
+.brand.show .pro>:nth-child(2){animation-delay:2.28s}
+.brand.show .pro>:nth-child(3){animation-delay:2.47s}
+@keyframes sweep{from{transform:translateX(-212px)}to{transform:translateX(1070px)}}
+@keyframes light{
+ 0%,100%{opacity:0}
+ 7%,82%{opacity:1}
+ 0%,45%{filter:drop-shadow(0 0 9px #65bdff) drop-shadow(0 0 26px #2455ff)}
+ 67%,100%{filter:drop-shadow(0 0 9px #a78bff) drop-shadow(0 0 23px #8056ff)}
+}
+@keyframes violet{to{stop-color:var(--tone,#8056ff)}}
+@keyframes retain{from{fill:white}to{fill:#8056ff}}
+.show .pixels rect{
+ transform-box:fill-box;transform-origin:center;
+ animation:assemble .52s var(--enter) backwards,
+           shimmer var(--twinkle) var(--phase) ease-in-out infinite,
+           current 7s var(--pulse) ease-in-out infinite;
+}
+@keyframes assemble{
+ from{opacity:0;transform:translate(-4px,4px) scale(.8)}
+ to{opacity:1;transform:none}
+}
+@keyframes shimmer{0%,100%{opacity:1}46%{opacity:.46}72%{opacity:.86}}
+@keyframes current{
+ 0%,16%,100%{fill:#144aff;transform:none}
+ 2%{fill:#0c2dba}
+ 5%{fill:#2455ff}
+ 8%{fill:var(--peak,#65bdff);transform:translateY(-3px) scale(1.24)}
+ 12%{fill:#3263ff}
+}
 .flight{animation:trace 5s infinite}
 .flight:last-child{animation-delay:-2.5s}
 @keyframes trace{0%,48%,100%{opacity:0}6%,39%{opacity:1}}
@@ -79,7 +118,7 @@ details p{margin-top:0}
 @media(max-width:590px){#sound span{display:none}}
 @media(min-aspect-ratio: 11/10) and (max-aspect-ratio: 3/2){h1{width:43%}}
 @media(max-height:500px) and (orientation:landscape){:root{--bar:46px}nav button{height:40px}h1{width:42%;top:44%}nav{max-height:calc(100dvh - var(--bar));overflow:auto}nav button{flex:none}}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.flight{display:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.flight{display:none}.pro{fill:#8056ff}}
 .paused *{animation-play-state:paused!important}.paused .flight{opacity:0;visibility:hidden}
 </style></head>
 <body>
@@ -89,21 +128,41 @@ details p{margin-top:0}
   <defs>
     <path id="R" fill-rule="evenodd" d="M0 0H63C89 0 104 13 104 35C104 52 95 64 77 68L109 100H75L46 70H24V100H0ZM24 21V49H62C74 49 80 44 80 35C80 26 74 21 62 21Z"/>
     <path id="E" d="M0 0H94V21H24V39H90V60H24V79H95V100H0Z"/>
+    <linearGradient id="wave-ink" x1="0" x2="1" y1=".42" y2=".58">
+      <stop stop-color="#2455ff" stop-opacity="0"/>
+      <stop offset=".24" stop-color="#2455ff" stop-opacity=".85"/>
+      <stop offset=".4" stop-color="#2455ff"/>
+      <stop offset=".53" stop-color="#65bdff"/>
+      <stop offset=".565" stop-color="#e1f6ff"/>
+      <stop offset=".61" stop-color="#65bdff"/>
+      <stop offset=".73" stop-color="#2455ff"/>
+      <stop offset="1" stop-color="#2455ff" stop-opacity="0"/>
+    </linearGradient>
+    <mask id="letter-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="1070" height="138" style="mask-type:alpha">
+      <use xlink:href="#letters"/>
+    </mask>
   </defs>
-  <g fill="#fff">
+  <g id="letters" fill="#fff">
     <path d="M3 134L76 4H86L126 75L102 86L81 48L33 134ZM110 101L134 90L159 134H129Z"/>
-    <path class="flash" fill="#2455ff" d="M57 102L155 56V77L57 123Z"/>
     <g transform="translate(168 34)">
       <use xlink:href="#R"/>
       <use xlink:href="#E" x="118"/>
       <path d="M225 0H318V21H249V42H312V63H249V100H225Z"/>
       <use xlink:href="#E" x="330"/>
       <path d="M431 0H459L490 71L522 0H549L503 100H477Z"/>
-      <path fill-rule="evenodd" d="M556 0H618C644 0 659 14 659 36C659 58 644 72 618 72H580V100H556ZM580 21V51H617C629 51 635 46 635 36C635 26 629 21 617 21Z"/>
-      <use xlink:href="#R" x="669"/>
-      <path fill-rule="evenodd" transform="translate(779 0)" d="M60 -2C98 -2 119 17 119 50S98 102 60 102S1 83 1 50S22 -2 60 -2ZM60 20C37 20 26 30 26 50S37 80 60 80S94 70 94 50S83 20 60 20Z"/>
+      <g class="pro">
+        <path fill-rule="evenodd" d="M556 0H618C644 0 659 14 659 36C659 58 644 72 618 72H580V100H556ZM580 21V51H617C629 51 635 46 635 36C635 26 629 21 617 21Z"/>
+        <use xlink:href="#R" x="669"/>
+        <path fill-rule="evenodd" transform="translate(779 0)" d="M60 -2C98 -2 119 17 119 50S98 102 60 102S1 83 1 50S22 -2 60 -2ZM60 20C37 20 26 30 26 50S37 80 60 80S94 70 94 50S83 20 60 20Z"/>
+      </g>
     </g>
   </g>
+  <g class="brand-light" opacity="0">
+    <g mask="url(#letter-mask)">
+      <rect width="410" height="138" fill="url(#wave-ink)"/>
+    </g>
+  </g>
+  <path class="crossbar" fill="#2455ff" d="M57 102L155 56V77L57 123Z"/>
 </svg></button>
 <nav id="links" aria-label="Основное меню"><button aria-current="page">Главная</button><button>Проекты</button><button>Журнал</button><button>Обо мне</button></nav>
 <div class="controls"><button id="sound" aria-label="Включить звук" aria-pressed="false"><div class="meter" aria-hidden="true"><i style="--v:.36"></i><i style="--v:.65"></i><i style="--v:1"></i><i style="--v:.58"></i><i style="--v:.35"></i></div><span>Включить звук</span></button>
@@ -122,14 +181,30 @@ details p{margin-top:0}
 <path id="tr" d="M54 141V100L94 65H546"/>
 <path id="br" d="M416 325H500L518 309H643L678 277"/>
 <g id="spark"><circle r="16" fill="url(#spot)"/><circle r="2.4" fill="white"/><path d="M-11 0H11M0 -9V9" stroke="#bceaff" stroke-width=".7"/></g>
-<g id="sq" fill="#144aff"><path d="M0 0h6v6H0zM17 -1h3v3h-3zM28 -10h3v3h-3zM37 -16h5v5h-5zM52 -16h5v5h-5zM61 -29h5v5h-5zM74 -40h3v3h-3zM74 -28h3v3h-3zM-16 25h3v3h-3zM-17 37h4v4h-4zM-18 51h3v3h-3zM-31 50h3v3h-3zM14 13h4v4h-4zM27 13h4v4h-4zM0 37h6v6H0z"/></g>
+<g id="sq" fill="#144aff">
+  <rect x="0" y="0" width="6" height="6"/>
+  <rect x="17" y="-1" width="3" height="3"/>
+  <rect x="28" y="-10" width="3" height="3"/>
+  <rect x="37" y="-16" width="5" height="5"/>
+  <rect x="52" y="-16" width="5" height="5"/>
+  <rect x="61" y="-29" width="5" height="5"/>
+  <rect x="74" y="-40" width="3" height="3"/>
+  <rect x="74" y="-28" width="3" height="3"/>
+  <rect x="-16" y="25" width="3" height="3"/>
+  <rect x="-17" y="37" width="4" height="4"/>
+  <rect x="-18" y="51" width="3" height="3"/>
+  <rect x="-31" y="50" width="3" height="3"/>
+  <rect x="14" y="13" width="4" height="4"/>
+  <rect x="27" y="13" width="4" height="4"/>
+  <rect x="0" y="37" width="6" height="6"/>
+</g>
 </defs>
 <g class="circuit" stroke="url(#wire)" stroke-width="1.25">
 <use href="#tr"/><use href="#br"/><path d="M55 100H61L95 74H155M510 318H617V309" opacity=".8"/>
 <path d="M305 321v7m11 -7v7m11 -7v7m11 -7v7m11 -7v7m11 -7v7m11 -7v7m11 -7v7m11 -7v7m11 -7v7"/>
 </g>
 <g class="circuit"><path fill="#2455ff" d="M559 72l13 -19h7l-13 19zm14 0 13 -19h7l-13 19zm14 0 13 -19h7l-13 19z"/>
-<use href="#sq" x="46" y="53"/><use href="#sq" transform="translate(689 256) rotate(180)"/><use href="#sq" transform="translate(698 226) scale(.69)"/>
+<use href="#sq" transform="translate(46 53)"/><use href="#sq" transform="translate(689 256) rotate(180)"/><use href="#sq" transform="translate(698 226) scale(.69)"/>
 <use href="#spark" transform="translate(54 141) scale(.72)"/><use href="#spark" x="182" y="65"/><use href="#spark" x="617" y="309"/>
 <use class="flight" href="#spark"><animateMotion dur="5s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;.48;1" calcMode="linear"><mpath href="#tr"/></animateMotion></use>
 <use class="flight" href="#spark"><animateMotion dur="5s" repeatCount="indefinite" begin="-2.5s" keyPoints="1;0;0" keyTimes="0;.48;1" calcMode="linear"><mpath href="#br"/></animateMotion></use>
@@ -175,6 +250,28 @@ const motion=matchMedia('(prefers-reduced-motion: reduce)'),portrait=matchMedia(
 let w,h,s,ox,oy,pix,l,r,bottom,mobile,ready=false,still=motion.matches,tab=0,raf=0,prev=0,t=0,age=0,dt=0,focusAt=0,hover=0,px=-500,py=-500,tx=-500,ty=-500,quality=1,fadeBottom=false;
 const {sin,cos,exp,pow,abs,min,max,sqrt,PI,floor}=Math,TAU=PI*2,clamp=x=>min(1,max(0,x)),lerp=(a,b,f)=>a+(b-a)*f;
 function smooth(a,b,n){let u=clamp((n-a)/(b-a));return u*u*(3-2*u)}
+const brand=$('.brand');
+// Expand only the three square clusters so each pixel has its own CSS clock.
+for(const [group,instance] of $$('use[href="#sq"]').entries()){
+ const cluster=$('#sq').cloneNode(true);
+ cluster.removeAttribute('id');
+ cluster.setAttribute('class','pixels');
+ cluster.setAttribute('transform',instance.getAttribute('transform'));
+ for(const [i,pixel] of Array.from(cluster.children).entries()){
+  const n=group*15+i, x=Number(pixel.getAttribute('x')), y=Number(pixel.getAttribute('y'));
+  const distance=(x-y+85)/200;
+  const offset=group===1?1-distance:distance;
+  const vars={
+   enter: .5+group*.085+Math.floor(offset*5)*.09,
+   twinkle: 2.1+(n*31%47)*.048,
+   phase: 1.15+(n*17%53)*.031,
+   pulse: 2.05+group*.52+offset*.72,
+  };
+  for(const [key,value] of Object.entries(vars))pixel.style.setProperty('--'+key,value.toFixed(3)+'s');
+  if(n%7===2)pixel.style.setProperty('--peak','#a78bff');
+ }
+ instance.replaceWith(cluster);
+}
 let seed=118;
 function rnd(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
 const range=(a,b)=>a+rnd()*(b-a);
@@ -273,7 +370,9 @@ const nowMotion=()=>!still&&!document.hidden;
 function replay(){
  if(!ready)return;
  age=still?6:0;prev=0;
- head.classList.remove('show');void head.offsetWidth;head.classList.add('show');
+ head.classList.remove('show');brand.classList.remove('show');
+ void brand.offsetWidth;
+ head.classList.add('show');brand.classList.add('show');
  draw(0);wake()
 }
 function wake(){if(ready&&!raf&&nowMotion())raf=requestAnimationFrame(loop)}
@@ -508,7 +607,7 @@ function go(to,run=false){
  else if(run)replay()
 }
 $$('nav button').forEach((b,i)=>b.onclick=()=>go(i,i===0&&tab===0));
-$('.brand').onclick=()=>go(0,true);
+brand.onclick=()=>go(0,true);
 menu.onclick=()=>expand(!links.classList.contains('expanded'));
 for(let a of $$('article')){
  const b=document.createElement('button');b.className='close';b.setAttribute('aria-label','На главную');b.textContent='×';b.onclick=()=>go(0);a.prepend(b)

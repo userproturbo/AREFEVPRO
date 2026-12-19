@@ -15,7 +15,7 @@ e.canvas=Object.assign(canvas,stub(),{getBoundingClientRect:()=>({x:0,y:60})});
 e.main={clientWidth:1280,clientHeight:660};
 const song=e['#song']={paused:true,currentTime:0,async play(){this.paused=false;this.onplay()},pause(){this.paused=true;this.onpause()}};
 let tick,resize,mobile={matches:false,addEventListener(){}};
-const env={document:{querySelector:$,querySelectorAll:s=>multi[s]??=Array.from({length:s==='article'?3:s==='nav button'?4:5},stub),createElement:q=>q==='canvas'?createCanvas(1,1):stub(),addEventListener(key,f){callbacks[key]=f},body:stub()},innerHeight:720,atob,matchMedia:q=>q.includes('aspect')?mobile:stub(),requestAnimationFrame:f=>{tick=f;return 1},ResizeObserver:class{observe(){}},window:{addEventListener(key,f){resize=f}},console,Math,Uint8Array,Float32Array,Image:class{constructor(){return photo}}};
+const env={document:{querySelector:$,querySelectorAll:s=>multi[s]??=Array.from({length:s==='use[href="#sq"]'?0:s==='article'?3:s==='nav button'?4:5},stub),createElement:q=>q==='canvas'?createCanvas(1,1):stub(),addEventListener(key,f){callbacks[key]=f},body:stub()},innerHeight:720,atob,matchMedia:q=>q.includes('aspect')?mobile:stub(),requestAnimationFrame:f=>{tick=f;return 1},ResizeObserver:class{observe(){}},window:{addEventListener(key,f){resize=f}},console,Math,Uint8Array,Float32Array,Image:class{constructor(){return photo}}};
 vm.runInNewContext(source.split('<script>')[1].split('</script>')[0],env);photo.onload();
 const hash=()=>crypto.createHash('sha256').update(canvas.data()).digest('hex');
 let state=hash(),t=0;for(let i=0;i<54;i++)tick(t+=75);assert.notEqual(state,hash());

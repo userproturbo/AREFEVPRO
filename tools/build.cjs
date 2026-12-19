@@ -8,8 +8,7 @@ function build(root = path.resolve(__dirname, '..')) {
 
   const tags = {
     logo: read('assets/AREFEVPRO.svg')
-      .replace('width="1070" height="138"', '')
-      .replace('<path fill="#2455ff"', '<path class="flash" fill="#2455ff"'),
+      .replace('width="1070" height="138"', ''),
     title: read('src/title.svg'),
     photo: data('portrait.png'),
     audio: data('cinematic-02.mp3'),

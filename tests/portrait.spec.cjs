@@ -143,8 +143,103 @@ test('reduced motion показывает неподвижную обложку'
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openCover(page);
   await expectStill(page);
+  expect(await ink(page)).toEqual([purple, purple, purple]);
+  await expect(page.locator(".brand-light")).toHaveCSS("opacity", "0");
+  await expect(page.locator(".pixels rect")).toHaveCount(45);
   expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
   const still = await frame(page);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await expect.poll(() => frame(page)).not.toEqual(still);
+});
+
+const white = 'rgb(255, 255, 255)';
+const purple = 'rgb(128, 86, 255)';
+const ink = page => page.locator('.pro > *').evaluateAll(nodes => nodes.map(n => getComputedStyle(n).fill));
+
+test('волна одного прохода, порядок PRO и неизменная геометрия', async ({ page, isMobile }) => {
+  await openCover(page);
+  const logo = page.locator('.brand');
+  const box = await logo.boundingBox();
+  const header = await page.locator('header').boundingBox();
+  const samples = await logo.evaluate(el => {
+    const animations = el.getAnimations({ subtree: true });
+    const sweep = animations.find(a => a.animationName === 'sweep');
+    return [0, 690, 1300, 2290, 2470, 3400, 10000].map(time => {
+      for (const a of animations) {
+        a.pause();
+        a.currentTime = time;
+      }
+      const style = selector => getComputedStyle(el.querySelector(selector));
+      return {
+        opacity: Number(style('.brand-light').opacity),
+        pro: [...el.querySelectorAll('.pro > *')].map(n => getComputedStyle(n).fill),
+        prefix: style('#letters').fill, crossbar: style('.crossbar').fill,
+        iterations: sweep.effect.getTiming().iterations,
+      };
+    });
+  });
+  for (const sample of samples) {
+    expect(sample.prefix).toBe(white);
+    expect(sample.crossbar).toBe('rgb(36, 85, 255)');
+    expect(sample.iterations).toBe(1);
+  }
+  expect(samples[0].pro).toEqual([white, white, white]);
+  expect(samples[0].opacity).toBe(0);
+  expect(samples[1]).toEqual(samples[0]);
+  expect(samples[2].opacity).toBe(1);
+  expect(samples[3].pro[0]).toBe(purple);
+  expect(samples[3].pro[2]).toBe(white);
+  expect(samples[4].pro).toEqual([purple, purple, white]);
+  expect(samples[5].pro).toEqual([purple, purple, purple]);
+  expect(samples[5].opacity).toBe(0);
+  expect(samples[6]).toEqual(samples[5]);
+  if (!isMobile) {
+    await logo.hover();
+    for (const part of ['.pro', '.crossbar']) await expect(logo.locator(part)).not.toHaveCSS('filter', 'none');
+    await page.mouse.move(0, 0);
+    for (const part of ['.pro', '.crossbar']) await expect(logo.locator(part)).toHaveCSS('filter', 'none');
+  }
+  expect(await logo.boundingBox()).toEqual(box);
+  expect(await page.locator('header').boundingBox()).toEqual(header);
+});
+
+test('пауза и повтор волны и квадратов через P, R и логотип', async ({ page, isMobile }) => {
+  await openCover(page);
+  const logo = page.locator('.brand');
+  const pixels = page.locator('.pixels rect');
+  await expect(pixels).toHaveCount(45);
+  const timings = await pixels.evaluateAll(nodes => nodes.map(node =>
+    node.getAnimations().map(a => [a.animationName, a.effect.getTiming().delay, a.effect.getTiming().duration])
+  ));
+  const clocks = name => timings.map(row => row.find(t => t[0] === name));
+  expect(new Set(clocks('shimmer').map(t => t[1])).size).toBe(45);
+  expect(new Set(clocks('shimmer').map(t => t[2])).size).toBe(45);
+  expect(new Set(clocks('current').map(t => t[1])).size).toBeGreaterThan(10);
+  expect(clocks('current').every(t => t[2] >= 5000 && t[2] <= 9000)).toBe(true);
+
+  const state = () => page.evaluate(() => {
+    const times = name => document.getAnimations().filter(a => a.animationName === name).map(a => a.currentTime);
+    return { wave: times('sweep'), pixels: times('current') };
+  });
+  await page.keyboard.press('r');
+  await expect.poll(async () => (await state()).wave[0]).toBeGreaterThan(750);
+  await page.keyboard.press('p');
+  await expectStill(page);
+  const frozen = await state();
+  expect(frozen.wave[0]).toBeLessThan(3300);
+  await expectStill(page);
+  expect(await state()).toEqual(frozen);
+  await page.keyboard.press('p');
+  await expect.poll(async () => (await state()).wave[0]).toBeGreaterThan(frozen.wave[0]);
+  await expect.poll(async () => (await state()).pixels[0]).toBeGreaterThan(frozen.pixels[0]);
+  await expect.poll(() => ink(page)).toEqual([purple, purple, purple]);
+  if (isMobile) await logo.tap();
+  else await logo.click();
+  expect(await ink(page)).toEqual([white, white, white]);
+  for (let i = 0; i < 3; i++) await page.keyboard.press('r');
+  const reset = await state();
+  expect(reset.wave).toHaveLength(1);
+  expect(reset.wave[0]).toBeLessThan(700);
+  expect(reset.pixels).toHaveLength(45);
+  await expect.poll(() => ink(page)).toEqual([purple, purple, purple]);
 });

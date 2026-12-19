@@ -31,8 +31,47 @@ main{position:relative;flex:1;isolation:isolate;overflow:hidden}
 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation}
 h1{position:absolute;width:min(45.46%, 100vh);left:1.55%;top:41.5%;transform:translateY(-50%);margin:0;pointer-events:none;user-select:none;filter:drop-shadow(0 1px 14px #00041566)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.flash{animation:glow 6s ease infinite}
-@keyframes glow{0%,68%,100%{fill:#2455ff}74%{fill:#c4faff;filter:drop-shadow(0 0 10px #365bff)}}
+.pro,.crossbar{transition:filter .38s ease}
+@media(hover:hover){
+ .brand:hover .pro{filter:drop-shadow(0 0 14px #8056ffac)}
+ .brand:hover .crossbar{filter:drop-shadow(0 0 13px #65bdff)}
+}
+/* The gradient moves inside the glyph mask. Only the masked ink casts light. */
+.brand.show .brand-light{animation:light 2.65s .7s both}
+.brand.show .brand-light rect{animation:sweep 2.65s .7s cubic-bezier(.35,.07,.63,.95) both}
+.brand.show #wave-ink stop{animation:violet .45s 1.86s both}
+.brand.show #wave-ink stop[stop-color="#65bdff"]{--tone:#a78bff}
+.brand.show #wave-ink stop[stop-color="#e1f6ff"]{--tone:#f1edff}
+.brand.show .pro>*{animation:retain .19s 2.1s both}
+.brand.show .pro>:nth-child(2){animation-delay:2.28s}
+.brand.show .pro>:nth-child(3){animation-delay:2.47s}
+@keyframes sweep{from{transform:translateX(-212px)}to{transform:translateX(1070px)}}
+@keyframes light{
+ 0%,100%{opacity:0}
+ 7%,82%{opacity:1}
+ 0%,45%{filter:drop-shadow(0 0 9px #65bdff) drop-shadow(0 0 26px #2455ff)}
+ 67%,100%{filter:drop-shadow(0 0 9px #a78bff) drop-shadow(0 0 23px #8056ff)}
+}
+@keyframes violet{to{stop-color:var(--tone,#8056ff)}}
+@keyframes retain{from{fill:white}to{fill:#8056ff}}
+.show .pixels rect{
+ transform-box:fill-box;transform-origin:center;
+ animation:assemble .52s var(--enter) backwards,
+           shimmer var(--twinkle) var(--phase) ease-in-out infinite,
+           current 7s var(--pulse) ease-in-out infinite;
+}
+@keyframes assemble{
+ from{opacity:0;transform:translate(-4px,4px) scale(.8)}
+ to{opacity:1;transform:none}
+}
+@keyframes shimmer{0%,100%{opacity:1}46%{opacity:.46}72%{opacity:.86}}
+@keyframes current{
+ 0%,16%,100%{fill:#144aff;transform:none}
+ 2%{fill:#0c2dba}
+ 5%{fill:#2455ff}
+ 8%{fill:var(--peak,#65bdff);transform:translateY(-3px) scale(1.24)}
+ 12%{fill:#3263ff}
+}
 .flight{animation:trace 5s infinite}
 .flight:last-child{animation-delay:-2.5s}
 @keyframes trace{0%,48%,100%{opacity:0}6%,39%{opacity:1}}
@@ -79,7 +118,7 @@ details p{margin-top:0}
 @media(max-width:590px){#sound span{display:none}}
 @media(min-aspect-ratio: 11/10) and (max-aspect-ratio: 3/2){h1{width:43%}}
 @media(max-height:500px) and (orientation:landscape){:root{--bar:46px}nav button{height:40px}h1{width:42%;top:44%}nav{max-height:calc(100dvh - var(--bar));overflow:auto}nav button{flex:none}}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.flight{display:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.flight{display:none}.pro{fill:#8056ff}}
 .paused *{animation-play-state:paused!important}.paused .flight{opacity:0;visibility:hidden}
 </style></head>
 <body>

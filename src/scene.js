@@ -6,6 +6,28 @@ const motion=matchMedia('(prefers-reduced-motion: reduce)'),portrait=matchMedia(
 let w,h,s,ox,oy,pix,l,r,bottom,mobile,ready=false,still=motion.matches,tab=0,raf=0,prev=0,t=0,age=0,dt=0,focusAt=0,hover=0,px=-500,py=-500,tx=-500,ty=-500,quality=1,fadeBottom=false;
 const {sin,cos,exp,pow,abs,min,max,sqrt,PI,floor}=Math,TAU=PI*2,clamp=x=>min(1,max(0,x)),lerp=(a,b,f)=>a+(b-a)*f;
 function smooth(a,b,n){let u=clamp((n-a)/(b-a));return u*u*(3-2*u)}
+const brand=$('.brand');
+// Expand only the three square clusters so each pixel has its own CSS clock.
+for(const [group,instance] of $$('use[href="#sq"]').entries()){
+ const cluster=$('#sq').cloneNode(true);
+ cluster.removeAttribute('id');
+ cluster.setAttribute('class','pixels');
+ cluster.setAttribute('transform',instance.getAttribute('transform'));
+ for(const [i,pixel] of Array.from(cluster.children).entries()){
+  const n=group*15+i, x=Number(pixel.getAttribute('x')), y=Number(pixel.getAttribute('y'));
+  const distance=(x-y+85)/200;
+  const offset=group===1?1-distance:distance;
+  const vars={
+   enter: .5+group*.085+Math.floor(offset*5)*.09,
+   twinkle: 2.1+(n*31%47)*.048,
+   phase: 1.15+(n*17%53)*.031,
+   pulse: 2.05+group*.52+offset*.72,
+  };
+  for(const [key,value] of Object.entries(vars))pixel.style.setProperty('--'+key,value.toFixed(3)+'s');
+  if(n%7===2)pixel.style.setProperty('--peak','#a78bff');
+ }
+ instance.replaceWith(cluster);
+}
 let seed=118;
 function rnd(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
 const range=(a,b)=>a+rnd()*(b-a);
@@ -104,7 +126,9 @@ const nowMotion=()=>!still&&!document.hidden;
 function replay(){
  if(!ready)return;
  age=still?6:0;prev=0;
- head.classList.remove('show');void head.offsetWidth;head.classList.add('show');
+ head.classList.remove('show');brand.classList.remove('show');
+ void brand.offsetWidth;
+ head.classList.add('show');brand.classList.add('show');
  draw(0);wake()
 }
 function wake(){if(ready&&!raf&&nowMotion())raf=requestAnimationFrame(loop)}
@@ -339,7 +363,7 @@ function go(to,run=false){
  else if(run)replay()
 }
 $$('nav button').forEach((b,i)=>b.onclick=()=>go(i,i===0&&tab===0));
-$('.brand').onclick=()=>go(0,true);
+brand.onclick=()=>go(0,true);
 menu.onclick=()=>expand(!links.classList.contains('expanded'));
 for(let a of $$('article')){
  const b=document.createElement('button');b.className='close';b.setAttribute('aria-label','На главную');b.textContent='×';b.onclick=()=>go(0);a.prepend(b)
