@@ -14,13 +14,13 @@ async function openCover(page) {
   await page.goto(index);
   await expect(page).toHaveTitle('AREFEVPRO — Цифровой журнал');
   // The scene sets the backing buffer size only after the portrait loads.
-  await expect.poll(() => page.locator('canvas').evaluate(c => c.width)).toBeGreaterThan(300);
-  await expect(page.locator('h1')).toBeVisible();
+  await expect.poll(() => page.locator('#portrait-canvas').evaluate(c => c.width)).toBeGreaterThan(300);
+  await expect(page.locator('#portrait-title')).toBeVisible();
 }
 
 // Sample the rendered canvas, independently of the CSS heading and controls.
 function frame(page) {
-  return page.locator('canvas').evaluate(canvas => {
+  return page.locator('#portrait-canvas').evaluate(canvas => {
     const sample = document.createElement('canvas');
     sample.width = 120;
     sample.height = 80;
@@ -56,7 +56,7 @@ async function advance(page, ms) {
 }
 
 async function canvasPixels(page) {
-  const png = await page.locator('canvas').evaluate(canvas => canvas.toDataURL());
+  const png = await page.locator('#portrait-canvas').evaluate(canvas => canvas.toDataURL());
   return sharp(Buffer.from(png.split(',')[1], 'base64')).removeAlpha().raw().toBuffer();
 }
 
@@ -91,14 +91,14 @@ for (const ms of [400, 800, 1400, 4000]) {
 
 test('портрет собирается повторно после завершения вступления', async ({ page }) => {
   await openCover(page);
-  await expect(page.locator('h1 .word.two')).toHaveCSS('opacity', '1');
+  await expect(page.locator('#portrait-title .word.two')).toHaveCSS('opacity', '1');
   const settled = await frame(page);
 
   await page.keyboard.press('r');
   await expect.poll(async () => (await frame(page)).light).toBeLessThan(settled.light * 0.6);
   await expect.poll(async () => (await frame(page)).light, { timeout: 10000 })
     .toBeGreaterThan(settled.light * 0.85);
-  await expect(page.locator('h1 .word').first()).toHaveCSS('opacity', '1');
+  await expect(page.locator('#portrait-title .word').first()).toHaveCSS('opacity', '1');
 });
 
 test('реакция на нажатие отличается от обычного движения', async ({ page, isMobile }) => {
@@ -131,7 +131,7 @@ test('навигация, фокус, закрытие меню и раздел�
     await expect(menu).toBeHidden();
     await expect(nav).toBeVisible();
   }
-  for (const [label, title] of [['Проекты', 'Проекты'], ['Журнал', 'Журнал'], ['Обо мне', 'Олег Арефьев']]) {
+  for (const [label, title] of [['Проекты', 'Проекты'], ['Журнал', 'Цифровая память'], ['Обо мне', 'Олег Арефьев']]) {
     const button = nav.getByRole('button', { name: label });
     if (isMobile) {
       await menu.tap();
@@ -143,10 +143,10 @@ test('навигация, фокус, закрытие меню и раздел�
     const heading = page.getByRole('heading', { name: title, exact: true });
     await expect(heading).toBeVisible();
     await expect(heading).toBeFocused();
-    await expect(page.locator('h1')).toBeHidden();
+    await expect(page.locator('#portrait-title')).toBeHidden();
     await page.keyboard.press('Escape');
     await expect(page.locator('#page')).toBeHidden();
-    await expect(page.locator('h1')).toBeVisible();
+    await expect(page.locator('#portrait-title')).toBeVisible();
   }
 });
 
@@ -185,7 +185,7 @@ test('reduced motion показывает неподвижную обложку 
   await expectStill(page);
   await expectGradient(page);
   await expect(page.locator('.brand-light')).toHaveCSS('opacity', '0');
-  await expect(page.locator('.pixels rect')).toHaveCount(45);
+  await expect(page.locator('#portrait-title .pixels rect')).toHaveCount(45);
   expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
   const still = await frame(page);
   await page.keyboard.press('p');
@@ -202,9 +202,9 @@ test('reduced motion показывает неподвижную обложку 
 
 test('на паузе все разделы читаются, возврат сохраняет портрет и SVG', async ({ page, isMobile }) => {
   await openCover(page);
-  await expect(page.locator('h1 .word.two')).toHaveCSS('opacity', '1');
+  await expect(page.locator('#portrait-title .word.two')).toHaveCSS('opacity', '1');
   await page.keyboard.press('p');
-  const svg = page.locator('h1 svg');
+  const svg = page.locator('#portrait-title svg');
   const timers = () => svg.evaluate(el => ({
     svg: el.getCurrentTime(),
     css: el.getAnimations({ subtree: true }).map(a => a.currentTime),
@@ -216,11 +216,15 @@ test('на паузе все разделы читаются, возврат с�
   for (const label of ['Проекты', 'Журнал', 'Обо мне']) {
     if (isMobile) await page.locator('#menu').tap();
     await page.getByRole('button', { name: label, exact: true }).click();
-    await expect(page.locator('#page')).toHaveCSS('opacity', '1');
-    await expect(page.locator('article:visible h2')).toBeFocused();
-    await expect(page.locator('h1')).toBeHidden();
+    if (label === 'Проекты') await expect(page.locator('#projects-title')).toBeFocused();
+    else if (label === 'Журнал') await expect(page.locator('#memory-title')).toBeFocused();
+    else {
+      await expect(page.locator('#page')).toHaveCSS('opacity', '1');
+      await expect(page.locator('#page article:visible h2')).toBeFocused();
+    }
+    await expect(page.locator('#portrait-title')).toBeHidden();
     await page.keyboard.press('Escape');
-    await expect(page.locator('h1')).toBeVisible();
+    await expect(page.locator('#portrait-title')).toBeVisible();
     expect(await timers()).toEqual(frozen);
     expect((await canvasPixels(page)).equals(canvas)).toBe(true);
   }
@@ -240,9 +244,9 @@ test('R и логотип снимают паузу и запускают обл
     else await page.locator('.brand').click();
     expect(await coverOpacity(page)).toEqual([1, 1, 1]);
     expect((await frame(page)).light).toBeLessThan(settled.light * 0.6);
-    expect(await page.locator('h1 svg').evaluate(svg => svg.animationsPaused())).toBe(false);
+    expect(await page.locator('#portrait-title svg').evaluate(svg => svg.animationsPaused())).toBe(false);
     await expect.poll(async () => (await frame(page)).light).toBeGreaterThan(settled.light * 0.85);
-    await expect(page.locator('h1 .word.two')).toHaveCSS('opacity', '1');
+    await expect(page.locator('#portrait-title .word.two')).toHaveCSS('opacity', '1');
   }
 });
 
@@ -342,7 +346,7 @@ test('волна одного прохода, порядок PRO и неизме
 test('пауза и повтор волны и квадратов через P, R и логотип', async ({ page, isMobile }) => {
   await openCover(page);
   const logo = page.locator('.brand');
-  const pixels = page.locator('.pixels rect');
+  const pixels = page.locator('#portrait-title .pixels rect');
   await expect(pixels).toHaveCount(45);
   const timings = await pixels.evaluateAll(nodes => nodes.map(node =>
     node.getAnimations().map(a => [a.animationName, a.effect.getTiming().delay, a.effect.getTiming().duration])

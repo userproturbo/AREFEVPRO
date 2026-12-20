@@ -4,12 +4,12 @@ const path = require('node:path');
 const { randomUUID } = require('node:crypto');
 const build = require('./build.cjs');
 
-function createDevServer(root) {
+function createDevServer(root, { journalEditor = false } = {}) {
   const clients = new Set();
   let html, version, timer;
 
   function rebuild() {
-    const offline = build(root);
+    const offline = build(root, { journalEditor });
     version = randomUUID();
     // Only the HTTP response includes the reload client.
     const client = `<script>
@@ -64,10 +64,14 @@ function createDevServer(root) {
 
 module.exports = createDevServer;
 if (require.main === module) {
-  const server = createDevServer(path.resolve(__dirname, '..'));
+  const journalEditor = process.argv.includes('--journal-editor');
+  const portIndex = process.argv.indexOf('--port');
+  const port = portIndex === -1 ? (journalEditor ? 3005 : 3003) : Number(process.argv[portIndex + 1]);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('Некорректный локальный порт');
+  const server = createDevServer(path.resolve(__dirname, '..'), { journalEditor });
   server.on('error', error => {
-    console.error(error.code === 'EADDRINUSE' ? 'Порт 127.0.0.1:3003 уже занят.' : error.message);
+    console.error(error.code === 'EADDRINUSE' ? `Порт 127.0.0.1:${port} уже занят.` : error.message);
     process.exitCode = 1;
   });
-  server.listen(3003, '127.0.0.1', () => console.log('AREFEVPRO http://127.0.0.1:3003/'));
+  server.listen(port, '127.0.0.1', () => console.log(`AREFEVPRO http://127.0.0.1:${port}/${journalEditor ? '#journal (локальный редактор)' : ''}`));
 }

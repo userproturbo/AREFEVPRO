@@ -28,8 +28,8 @@ nav button[aria-current]:after{transform:scaleX(1)}
 #sound[aria-pressed=true] i{box-shadow:0 0 8px #276affaa;background:#66bbff}
 #menu{display:none}
 main{position:relative;flex:1;isolation:isolate;overflow:hidden}
-canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation}
-h1{position:absolute;width:min(45.46%, 100vh);left:1.55%;top:41.5%;transform:translateY(-50%);margin:0;pointer-events:none;user-select:none;filter:drop-shadow(0 1px 14px #00041566)}
+#portrait-canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation}
+#portrait-title{position:absolute;width:min(45.46%, 100vh);left:1.55%;top:41.5%;transform:translateY(-50%);margin:0;outline:none;pointer-events:none;user-select:none;filter:drop-shadow(0 1px 14px #00041566)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .pro,.crossbar{transition:filter .38s ease}
 @media(hover:hover){
@@ -82,11 +82,11 @@ h1{position:absolute;width:min(45.46%, 100vh);left:1.55%;top:41.5%;transform:tra
 .show .word.two{animation-delay:.72s}
 .show .circuit{animation-delay:.2s}
 #page{position:absolute;inset:0;overflow:auto;background:linear-gradient(95deg,#010717 0%,#02091bfa 38%,#010615ad 69%,#02071637);padding:clamp(34px,7vh,110px) 6.6vw 10vh;animation:appear .38s both;scrollbar-color:#2159b6 transparent}
-article{width:min(640px,48vw);position:relative}
-article h2{outline:none;padding-right:42px;margin:0 0 .6em;font-size:clamp(40px,4.6vw,80px);letter-spacing:-.04em;font-weight:600}
-article h3{margin:1em 0 0;font-weight:500;font-size:clamp(20px,1.75vw,32px)}
-article p{font-size:clamp(16px,1.15vw,22px);line-height:1.55;color:#c6d5f3;max-width:51ch;margin:.7em 0 1.5em}
-article small{display:block;color:#89adff;letter-spacing:.14em;text-transform:uppercase;font:13px monospace;letter-spacing:.13em;margin-bottom:20px}
+#page article{width:min(640px,48vw);position:relative}
+#page article h2{outline:none;padding-right:42px;margin:0 0 .6em;font-size:clamp(40px,4.6vw,80px);letter-spacing:-.04em;font-weight:600}
+#page article h3{margin:1em 0 0;font-weight:500;font-size:clamp(20px,1.75vw,32px)}
+#page article p{font-size:clamp(16px,1.15vw,22px);line-height:1.55;color:#c6d5f3;max-width:51ch;margin:.7em 0 1.5em}
+#page article small{display:block;color:#89adff;letter-spacing:.14em;text-transform:uppercase;font:13px monospace;letter-spacing:.13em;margin-bottom:20px}
 details{border-top:1px solid #25416f}
 details:last-of-type{border-bottom:1px solid #25416f}
 summary{display:flex;align-items:center;justify-content:space-between;font-size:clamp(18px,1.55vw,28px);padding:1em 0;gap:16px;list-style:none}
@@ -98,9 +98,9 @@ details p{margin-top:0}
 #msg{position:absolute;bottom:2vh;left:5vw;background:#091533;padding:14px;border:1px solid #264daf}
 [hidden]{display:none!important}
 @media(max-aspect-ratio: 11/10){
- h1{width:min(84%,70vh);left:50%;top:4%;transform:translateX(-50%)}
+ #portrait-title{width:min(84%,70vh);left:50%;top:4%;transform:translateX(-50%)}
  #page{background:#010717ee}
- article{width:100%;max-width:650px;margin:auto}
+ #page article{width:100%;max-width:650px;margin:auto}
 }
 @media(max-width:850px){
  :root{--bar:58px;--pad:5vw}
@@ -118,12 +118,17 @@ details p{margin-top:0}
  #sound{width:auto;min-width:36px;justify-content:center}
 }
 @media(max-width:590px){#sound span{display:none}}
-@media(min-aspect-ratio: 11/10) and (max-aspect-ratio: 3/2){h1{width:43%}}
-@media(max-height:500px) and (orientation:landscape){:root{--bar:46px}nav button{height:40px}h1{width:42%;top:44%}nav{max-height:calc(100dvh - var(--bar));overflow:auto}nav button{flex:none}}
+@media(min-aspect-ratio: 11/10) and (max-aspect-ratio: 3/2){#portrait-title{width:43%}}
+@media(max-height:500px) and (orientation:landscape){:root{--bar:46px}nav button{height:40px}#portrait-title{width:42%;top:44%}nav{max-height:calc(100dvh - var(--bar));overflow:auto}nav button{flex:none}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.flight{display:none}}
-.paused .brand *,.paused h1 *{animation-play-state:paused!important}
+.paused .brand *,.paused #portrait-title *{animation-play-state:paused!important}
 /* Keep the paused title's animation timelines alive behind a section. */
-.paused h1[hidden]{display:block!important;visibility:hidden}
+#portrait-title[hidden]{display:block!important;visibility:hidden}
+
+.section-open #portrait-title *,.background-tab .brand *,.background-tab #portrait-title *,.background-tab #projects-title *{animation-play-state:paused!important}
+@@sectionListCSS@@
+@@projectsCSS@@
+@@journalCSS@@
 </style></head>
 <body>
 <header>
@@ -133,21 +138,45 @@ details p{margin-top:0}
 <button aria-controls="links" aria-expanded="false" aria-label="Меню" id="menu"><i></i><i></i></button></div>
 </header>
 <main>
-<canvas aria-hidden="true"></canvas>
-<h1 class="show"><span class="sr">Цифровой журнал</span>@@title@@</h1>
+<canvas id="portrait-canvas" aria-hidden="true"></canvas>
+<h1 id="portrait-title" class="show" tabindex="-1"><span class="sr">Цифровой журнал</span>@@title@@</h1>
 <section id="page" hidden>
-<article hidden><small>01 / Мастерская</small><h2 tabindex="-1">Проекты</h2>
-<details open><summary>Робот на двух колёсах</summary><p>Хочу собрать маленького робота, который сам держит равновесие. Начну с простого опыта — слегка наклоню корпус и посмотрю, как быстро колёса успеют под него подкатиться.</p></details>
-<details><summary>Robot Fix</summary><p>Мой долгосрочный проект — большой самобалансирующийся робот. Сначала на настольной модели проверю, как работают датчики, приводы и управление балансом.</p></details>
-<details><summary>RopeScan</summary><p>Идея для сообщества роупджамперов. Программа ищет анонсы прыжков в группах ВКонтакте и собирает их в одном Telegram-канале.</p></details></article>
-<article hidden><small>02 / Записи</small><h2 tabindex="-1">Журнал</h2>
-<details open><summary>С чего начинается баланс</summary><p>Попробуй удержать карандаш вертикально на ладони. Как только он наклоняется, рука движется в ту же сторону. У моего робота вместо ладони будут два колеса.</p><p>На первом испытании хочу вывести на один график угол наклона и скорость колёс. Так будет видно, в какой момент робот начинает догонять падающий корпус.</p></details>
-<details><summary>Как звучит портрет</summary><p>В этом портрете есть несколько слоёв движения. Низкие частоты раскачивают волну, а на высоких вспыхивают отдельные точки. Проведи курсором по волосам, чтобы увидеть, как расходятся частицы.</p></details>
-<details><summary>Зачем я веду журнал</summary><p>Чертежи остаются в папках, идеи — в переписке, фотографии — в телефоне. Хочу собирать их здесь, чтобы можно было проследить весь путь от первого наброска до рабочего устройства.</p></details></article>
-<article hidden><small>03 / Обо мне</small><h2 tabindex="-1">Олег Арефьев</h2><p>Мне интересны робототехника, программирование и роупджампинг. В этом журнале я собираю свои проекты, заметки и идеи.</p><p>Сейчас разбираюсь, как научить двухколёсного робота держать равновесие. А ещё работаю над RopeScan, чтобы анонсы прыжков разных команд было проще находить.</p></article>
+<article id="about" hidden><small>03 / Обо мне</small><h2 tabindex="-1">Олег Арефьев</h2><p>Мне интересны робототехника, программирование и роупджампинг. В этом журнале я собираю свои проекты, заметки и идеи.</p><p>Сейчас разбираюсь, как научить двухколёсного робота держать равновесие. А ещё работаю над RopeScan, чтобы анонсы прыжков разных команд было проще находить.</p></article>
 </section>
+<section id="projects" class="projects-screen split-list-screen" hidden aria-labelledby="projects-title">
+ <div class="projects-hero section-scene">
+  <canvas id="hand-canvas" aria-label="Цифровая рука с парящим процессором" role="img"></canvas>
+  <div id="hand-fallback" hidden><img alt="Цифровая ладонь"/><span>Анимация руки недоступна · статичный режим</span></div>
+ </div>
+ <svg id="project-pulse" aria-hidden="true"><path pathLength="100"/></svg>
+ <div class="projects-content section-rail">
+  <h1 id="projects-title" class="sr section-heading" tabindex="-1">Проекты</h1>
+  <div class="projects-toolbar section-toolbar">
+   <div class="project-filters section-types" role="group" aria-label="Направления проектов"><button type="button" data-filter="all" aria-pressed="true">Все</button><button type="button" data-filter="robots" aria-pressed="false">PROроботов</button><button type="button" data-filter="code" aria-pressed="false">PROкод</button></div>
+   <button id="project-search-toggle" type="button" aria-label="Поиск" aria-expanded="false" aria-controls="project-search-panel"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="m16 16 6 6" stroke="currentColor" stroke-width="1.7"/></svg><span>Поиск</span></button>
+   <div id="project-search-panel" class="section-query" hidden><label class="sr" for="project-search">Поиск по названию</label><input id="project-search" type="search" placeholder="Поиск по названию" autocomplete="off"/><button id="project-search-clear" type="button" aria-label="Очистить поиск">×</button><button id="project-search-close" type="button" aria-label="Закрыть поиск">✓</button></div>
+  </div>
+  <div class="section-list-wrap"><div class="project-grid section-list" id="project-grid" role="region" aria-label="Список проектов" tabindex="0"></div><div class="section-track" hidden aria-hidden="true"><div class="section-thumb"></div></div></div>
+  <div id="projects-empty" class="section-empty" hidden><p>Проекты не найдены</p><button id="project-reset" type="button">Сбросить фильтры</button></div><div class="sr" id="project-counter" role="status"></div>
+ </div>
+</section>
+<section id="project-detail" class="projects-screen" aria-labelledby="project-detail-title" hidden>
+ <div class="project-detail-inner"><a id="project-back" href="#projects">← Все проекты</a><h2 id="project-detail-title" tabindex="-1"></h2><img id="project-detail-cover" alt=""/><p id="project-detail-description"></p></div>
+</section>
+@@journalHTML@@
 <div role="status" id="msg" hidden></div></main>
 <audio id="song" preload="none" loop src="data:audio/mpeg;base64,@@audio@@"></audio>
 <script id="frequency" type="application/octet-stream">@@pulse@@</script>
 <script id="artwork" type="application/octet-stream">@@photo@@</script>
+<script id="hand-image" type="application/octet-stream">@@hand@@</script>
+<script id="projects-data" type="application/json">@@projectsData@@</script>
+<script id="section-list-code">@@sectionListJS@@</script>
+<script id="projects-code">@@handJS@@
+@@projectsJS@@</script>
+<script id="memory-data" type="application/json">@@memoryData@@</script>
+<script id="memory-media-data" type="application/json">@@memoryMedia@@</script>
+<script id="memory-code">@@memoryOrbit@@
+@@memoryController@@
+@@journalJS@@</script>
+@@journalEditorScript@@
 <script>@@js@@</script></body></html>

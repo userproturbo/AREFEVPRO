@@ -1,0 +1,38 @@
+[
+  {
+    "id": "robot-fix",
+    "title": "Robot Fix",
+    "category": "robots",
+    "cover": "project-robot-fix.webp",
+    "description": "Большой самобалансирующийся робот на двух колёсах.",
+    "status": "Концепция",
+    "summary": "Большой робот, который держит равновесие на двух колёсах."
+  },
+  {
+    "id": "balancing-robot",
+    "title": "Балансирующий робот",
+    "category": "robots",
+    "cover": "project-balancing-robot.webp",
+    "description": "Самостоятельная настольная модель с открытой электроникой.",
+    "status": "Подбор деталей",
+    "summary": "Настольная модель с открытой электроникой и датчиком наклона."
+  },
+  {
+    "id": "ropescan",
+    "title": "RopeScan",
+    "category": "code",
+    "cover": "project-ropescan.webp",
+    "description": "Идея сбора анонсов роупджампинга из ВКонтакте для Telegram.",
+    "status": "Идея",
+    "summary": "Анонсы прыжков из сообществ ВКонтакте в одном Telegram-канале."
+  },
+  {
+    "id": "arefevpro",
+    "title": "AREFEVPRO",
+    "category": "code",
+    "cover": "project-arefevpro.webp",
+    "description": "Личный цифровой журнал с интерактивным портретом и звуком.",
+    "status": "В разработке",
+    "summary": "Личный цифровой журнал с интерактивным портретом и музыкой."
+  }
+]

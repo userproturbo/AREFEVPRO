@@ -1,0 +1,19 @@
+.projects-screen{position:absolute;inset:0;overflow:auto;overscroll-behavior:contain;background:#010614;scrollbar-color:#2159b6 transparent;scrollbar-width:thin}
+#projects{overflow:hidden}#projects .projects-hero{height:100%}
+#hand-fallback{position:absolute;inset:0;display:grid;align-content:center;justify-items:end;pointer-events:none;background:radial-gradient(ellipse at 75% 50%,#0b245266,transparent 58%)}
+#hand-fallback img{width:58%;object-fit:contain;mix-blend-mode:screen}#hand-fallback span{color:#93b6e9;font-size:13px;margin:0 3vw}
+#project-search::-webkit-search-cancel-button{display:none}
+#projects-title{outline:none}
+#projects .project-card .section-description{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+#project-pulse{position:absolute;pointer-events:none;left:41.9%;top:0;width:27%;height:100%;overflow:visible}
+#project-pulse path{fill:none;stroke:#8bd8ff;stroke-width:1.6;stroke-linecap:round;stroke-dasharray:12 110;stroke-dashoffset:13;filter:drop-shadow(0 0 4px #3489ff);opacity:0}
+#project-pulse path.flash{animation:project-v2-flash .85s ease-in-out both}
+@keyframes project-v2-flash{0%{opacity:0;stroke-dashoffset:13}17%,80%{opacity:.9}100%{opacity:0;stroke-dashoffset:-100}}
+.paused #project-pulse path,.projects-inactive #project-pulse path{animation-play-state:paused}
+.project-detail-inner{width:min(1060px,90%);margin:0 auto;padding:clamp(30px,5vw,70px) 0 60px}
+#project-back{display:inline-block;text-decoration:none;color:#a8c9ff;padding:10px 0;font-size:clamp(16px,1.4vw,25px)}
+#project-detail-title{font-size:clamp(34px,4.6vw,72px);line-height:1.05;letter-spacing:-.04em;margin:.45em 0;outline:none;overflow-wrap:anywhere}
+#project-detail-cover{display:block;width:min(100%,560px);border:1px solid #21467c;border-radius:15px}
+#project-detail-description{font-size:clamp(18px,1.6vw,26px);color:#c6d5f3;line-height:1.55;max-width:52ch}
+@media(max-width:850px){#projects{overflow:auto}#projects .projects-hero{height:min(61vw,360px)}#hand-fallback img{width:90%}#project-pulse{display:none}#project-search-toggle span{display:none}#project-search-toggle{width:34px;justify-content:end}}
+@media(prefers-reduced-motion:reduce){#project-pulse{display:none}}
