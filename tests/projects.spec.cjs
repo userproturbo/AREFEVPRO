@@ -55,6 +55,24 @@ test('каталог: комбинированные фильтры, поиск,
  await page.keyboard.press('Escape');await expect(page.locator('#portrait-title')).toBeVisible();
 });
 
+test('повторное нажатие на поиск очищает запрос и сохраняет категорию',async({page})=>{
+ await page.goto(index+'#projects');
+ const robots=page.getByRole('button',{name:'PROроботов'});
+ const toggle=page.getByRole('button',{name:'Поиск',exact:true});
+ const search=page.getByRole('searchbox',{name:'Поиск по названию'});
+ await robots.click();
+ await toggle.click();
+ await search.fill('fix');
+ await expect(cards(page)).toHaveCount(1);
+ await toggle.click();
+ await expect(toggle).toHaveAttribute('aria-expanded','false');
+ await expect(toggle).toBeFocused();
+ await expect(robots).toHaveAttribute('aria-pressed','true');
+ await expect(cards(page)).toHaveCount(2);
+ await toggle.click();
+ await expect(search).toHaveValue('');
+});
+
 test('все карточки, клавиатура, прямые ссылки, история и сохранение каталога',async({page,isMobile})=>{
  await page.goto(index+'#projects');
  for(let i=0;i<ids.length;i++){

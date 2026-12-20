@@ -36,9 +36,10 @@ function createProjects({audio,bands,motion,openProject,backToCatalog}) {
  }
  function searchOpen(on,focus=true){panel.hidden=!on;toggle.setAttribute('aria-expanded',String(on));layout.resize();if(focus)(on?search:toggle).focus({preventScroll:true})}
  for(const button of filters)button.onclick=()=>{category=button.dataset.filter;renderCards(true)};
- toggle.onclick=()=>searchOpen(panel.hidden);search.oninput=()=>renderCards(true);
+ toggle.onclick=()=>{if(panel.hidden)searchOpen(true);else closeSearch()};
+ search.oninput=()=>renderCards(true);
  $('#project-search-clear').onclick=()=>{search.value='';renderCards(true);search.focus()};
- $('#project-search-close').onclick=()=>{search.value='';searchOpen(false);renderCards(true)};
+ $('#project-search-close').onclick=closeSearch;
  $('#project-reset').onclick=()=>{category='all';search.value='';searchOpen(false,false);renderCards(true);filters[0].focus()};
  $('#project-back').onclick=event=>{if(event.button||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;event.preventDefault();backToCatalog()};
  renderCards();
