@@ -2,7 +2,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-function build(root = path.resolve(__dirname, '..'), { journalEditor = false } = {}) {
+function build(root = path.resolve(__dirname, '..'), { journalEditor = false, writeIndex = !journalEditor } = {}) {
   const read = file => fs.readFileSync(path.join(root, file), 'utf8').trim();
   const data = file => fs.readFileSync(path.join(root, 'assets', file)).toString('base64');
 
@@ -15,6 +15,7 @@ function build(root = path.resolve(__dirname, '..'), { journalEditor = false } =
     if (!Object.hasOwn(journalTags, key)) throw new Error('Unknown journal template tag: ' + key);
     return journalTags[key];
   });
+  const projectHTML = read('src/project-page.html').replace('@@projectAuthorTools@@', () => journalEditor ? '<span id="author-tools"><span id="ap-author-status" role="status"></span></span>' : '');
   const tags = {
     logo: read('assets/AREFEVPRO.svg')
       .replace('width="1070" height="138"', ''),
@@ -23,6 +24,14 @@ function build(root = path.resolve(__dirname, '..'), { journalEditor = false } =
     sectionListJS: read('src/section-list.js'),
     particleScrollbar: read('src/particle-scrollbar.js'),
     projectsCSS: read('src/projects.css'),
+    projectPageCSS: read('src/project-page.css'),
+    projectPageHTML: projectHTML,
+    projectPageJS: read('src/project-page.js'),
+    projectContent: JSON.stringify(JSON.parse(read('src/project-content.json'))).replace(/</g, '\\u003c'),
+    projectScreens: JSON.stringify(['home','projects','journal'].map(screen => Object.fromEntries(['desktop','mobile'].map(type => [type, 'data:image/jpeg;base64,' + data(`arefevpro-screen-${screen}-${type}.jpg`)])))),
+    projectEditorHTML: journalEditor ? read('src/project-editor.html') : '',
+    projectEditorCSS: journalEditor ? read('src/project-editor.css') : '',
+    projectEditorScript: journalEditor ? '<script id="project-editor-code">' + read('src/project-editor-data.js') + '\n' + read('src/project-editor.js') + '</script>' : '',
     hand: data('hand.png'),
     handJS: read('src/hand.js'),
     projectsJS: read('src/projects.js'),
@@ -47,7 +56,7 @@ function build(root = path.resolve(__dirname, '..'), { journalEditor = false } =
     return tags[key];
   });
   // The explicitly enabled editor is served from memory only.
-  if (!journalEditor) fs.writeFileSync(path.join(root, 'index.html'), html);
+  if (writeIndex && !journalEditor) fs.writeFileSync(path.join(root, 'index.html'), html);
   return html;
 }
 

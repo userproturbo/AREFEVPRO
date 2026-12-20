@@ -460,6 +460,7 @@ document.addEventListener('keydown',e=>{
  if(e.ctrlKey||e.altKey||e.metaKey||e.repeat)return;
  if(e.key==='Escape'){
   if(links.classList.contains('expanded'))expand(false);
+  else if(tab===1&&projects.closeTop?.()){e.preventDefault();return}
   else if(tab===1&&projects.closeSearch())return;
   else if(tab===2&&journal.closeTop()){e.preventDefault();return}
   else if(tab===1&&detailId)backToCatalog();

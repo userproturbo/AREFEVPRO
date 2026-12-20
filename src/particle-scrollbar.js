@@ -194,7 +194,7 @@ function refresh(){
 }
 function schedule(){if(!document.hidden&&!revision)revision=requestAnimationFrame(refresh)}
 const ro=new ResizeObserver(schedule);
-document.querySelectorAll('main, .section-list,.section-list-wrap,.section-rail,.memory-reader-inner,.project-detail-inner,#page,#about,.split-list-screen,.section-toolbar').forEach(e=>ro.observe(e));
+document.querySelectorAll('main, .section-list,.section-list-wrap,.section-rail,.memory-reader-inner,.project-detail-inner,#ap,.ap-body,#page,#about,.split-list-screen,.section-toolbar').forEach(e=>ro.observe(e));
 const changes=new MutationObserver(records=>{
  // The fallback thumb updates its hidden flag on ordinary scroll events; it does not change geometry.
  if(records.some(record=>!record.target.closest('.section-track')))schedule()

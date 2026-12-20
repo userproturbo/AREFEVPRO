@@ -6,10 +6,11 @@ const build = require('./build.cjs');
 
 function createDevServer(root, { journalEditor = false } = {}) {
   const clients = new Set();
-  let html, version, timer;
+  let html, readerHTML, version, timer;
 
   function rebuild() {
     const offline = build(root, { journalEditor });
+    if (journalEditor) readerHTML = build(root, { writeIndex: false });
     version = randomUUID();
     // Only the HTTP response includes the reload client.
     const client = `<script>
@@ -40,6 +41,9 @@ function createDevServer(root, { journalEditor = false } = {}) {
     if (route === '/' || route === '/index.html') {
       response.setHeader('Content-Type', 'text/html; charset=utf-8');
       response.end(html);
+    } else if (route === '/__project-reader' && journalEditor && request.method === 'GET') {
+      response.setHeader('Content-Type', 'text/html; charset=utf-8');
+      response.end(readerHTML);
     } else if (route === '/__updates') {
       response.setHeader('Content-Type', 'text/event-stream');
       // Send the current version on reconnect, too, in case a rebuild was missed.

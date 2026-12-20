@@ -1,0 +1,29 @@
+<div id="ap" hidden>
+ <div class="ap-top"><a id="ap-back" href="#projects">←　Все проекты</a>@@projectAuthorTools@@</div>
+ <div class="ap-hero">
+  <canvas id="ap-wave" aria-hidden="true"></canvas>
+  <div class="ap-lead">
+   <div class="ap-meta"><b>PROкод</b><i></i><span id="ap-status"></span></div>
+   <h1 id="ap-name" tabindex="-1"></h1>
+   <p id="ap-intro"></p>
+   <div class="ap-actions"><button class="ap-cta" data-go="overview">О проекте <svg viewBox="0 0 20 20"><path d="m4 7 6 6 6-6"/></svg></button><button data-go="steps">Ход проекта <svg viewBox="0 0 20 20"><path d="M2 10h16m-7-7 7 7-7 7"/></svg></button></div>
+  </div>
+  <div class="ap-visual">
+   <div class="ap-rig">
+    <button class="ap-laptop" aria-label="Рассмотреть экран компьютера"><img id="ap-desktop" alt=""><i></i></button>
+    <div class="ap-base"></div>
+    <button class="ap-phone" aria-label="Рассмотреть экран телефона"><img id="ap-mobile" alt=""></button>
+   </div>
+   <div class="ap-dial"><button class="ap-prev" aria-label="Предыдущий экран">‹</button><span aria-live="polite"></span><button class="ap-next" aria-label="Следующий экран">›</button></div>
+  </div>
+ </div>
+ <div class="ap-tabs" role="navigation" aria-label="Разделы проекта"><button data-go="overview">Обзор</button><button data-go="inside">Как устроен</button><button data-go="steps">Этапы</button><button data-go="files">Материалы</button><i aria-hidden="true"></i></div>
+ <div class="ap-body">
+  <section id="ap-overview"><div><small>01　/　Обзор</small><h2>С чего всё началось</h2></div><p id="ap-about"></p></section>
+  <section id="ap-inside"><div><small>02　/　Как устроен</small><h2>Три экрана сайта</h2></div><p id="ap-inside-copy"></p><div id="ap-stills"></div></section>
+  <section id="ap-steps"><div><small>03　/　Этапы</small><h2>Ход проекта</h2></div><div id="ap-log"></div></section>
+  <section id="ap-files"><div><small>04　/　Материалы</small><h2>Ссылки и снимки</h2></div><div id="ap-links"></div><div id="ap-photos"></div></section>
+  <div class="ap-bottom"><button id="ap-up">↑　К началу</button><a id="ap-return" href="#projects">Все проекты　→</a></div>
+ </div>
+</div>
+<dialog id="ap-zoom" aria-labelledby="ap-zoom-title"><div><span id="ap-zoom-title"></span><button aria-label="Закрыть">×</button></div><img alt=""></dialog>

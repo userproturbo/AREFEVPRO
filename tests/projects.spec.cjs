@@ -80,9 +80,11 @@ test('все карточки, клавиатура, прямые ссылки, 
   await card.focus();await page.keyboard.press('Enter');
   await expect(page).toHaveURL(index+'#projects/'+ids[i]);
   await expect(page.getByRole('heading',{name:titles[i],exact:true})).toBeFocused();
-  await expect(page.locator('#project-detail-cover')).toBeVisible();
-  await expect(page.locator('#project-detail-description')).not.toBeEmpty();
-  await page.getByRole('link',{name:'← Все проекты'}).click();
+  if(ids[i]==='arefevpro'){
+   await expect(page.locator('#ap-desktop')).toBeVisible();await expect(page.locator('#ap-intro')).not.toBeEmpty();await page.locator('#ap-back').click();
+  }else{
+   await expect(page.locator('#project-detail-cover')).toBeVisible();await expect(page.locator('#project-detail-description')).not.toBeEmpty();await page.getByRole('link',{name:'← Все проекты'}).click();
+  }
   await expect(page).toHaveURL(index+'#projects');
   await expect(card).toBeFocused();
  }
@@ -173,6 +175,11 @@ test('reduced motion, быстрые переходы до загрузки и �
 test('V2: целые строки, независимая прокрутка и мобильный свайп',async({page,isMobile})=>{
  for(const [width,height] of [[320,568],[390,844],[768,1024],[850,900],[851,900],[1366,768],[1600,758],[2048,970]]){
   await page.setViewportSize({width,height});await page.goto(index+'#projects');await waitHand(page);
+  // The hand's existing frame can be ready before ResizeObserver applies the new list geometry.
+  await expect.poll(()=>page.locator('#projects').evaluate(el=>{
+   const expected=sectionGeometry(el.clientWidth,el.clientHeight);
+   return ['left','row','view'].every(key=>Math.abs(parseFloat(el.style.getPropertyValue('--section-'+key))-expected[key])<.001);
+  })).toBe(true);
   const layout=await page.locator('#projects').evaluate(el=>{const list=el.querySelector('#project-grid'),rect=list.getBoundingClientRect();return {width:el.clientWidth,scrollWidth:el.scrollWidth,hero:el.querySelector('.projects-hero').getBoundingClientRect().height,overflow:list.scrollHeight>list.clientHeight+1,full:[...list.children].filter(c=>{const r=c.getBoundingClientRect();return r.top>=rect.top-.5&&r.bottom<=rect.bottom+.5}).length}});
   expect(layout.scrollWidth).toBeLessThanOrEqual(layout.width+1);expect(layout.hero).toBeLessThan(height);
   if(width===1600||width===2048)expect(layout.full).toBe(3);

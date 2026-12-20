@@ -1,0 +1,86 @@
+#project-detail.ap-open{background:#010613}
+#ap{--padX:5.7vw;font-size:clamp(16px,1.3vw,25px);overflow-wrap:anywhere;isolation:isolate;--muted:#b9c9e6;--line:#223559;--tabsH:clamp(70px,9dvh,106px)}
+#ap *{box-sizing:border-box}
+.ap-top,.ap-bottom{display:flex;align-items:center;justify-content:space-between;font-size:.94em;color:#bed1f1;margin:0 var(--padX)}
+.ap-top{height:clamp(72px,10dvh,110px);position:relative;z-index:2}
+#ap button{transition:color .18s,background .18s,box-shadow .18s}
+#ap button:hover,#ap-links a:hover{color:#8fdbff}
+.ap-hero{position:relative;display:grid;align-items:center;grid-template-columns:45% 55%;padding:0 4.65vw 1.8vw var(--padX);min-height:max(40.2vw,calc(100dvh - var(--bar) - var(--tabsH) - clamp(72px,10dvh,110px) - 4.1vw))}
+.ap-hero:before{content:'';position:absolute;inset:-9% 0 -3%;mask-image:linear-gradient(transparent,black 24%,black 70%,transparent);background:radial-gradient(ellipse 42% 60% at 75% 47%,#103377 0%,#071944 46%,#020b2100 94%);z-index:-3}
+#ap-wave{position:absolute;width:100%;height:100%;inset:0;pointer-events:none;z-index:-1}
+.ap-lead{padding-bottom:3vw;z-index:1}
+.ap-meta{display:flex;align-items:center;gap:.8em;color:#bac8df;font-size:1.04em}
+.ap-meta b{color:#558dff}.ap-meta i{width:5px;height:5px;background:#5d83c7;border-radius:100%}
+#ap-name{font-family:Arial,sans-serif;font-size:6.42vw;line-height:1;font-weight:800;letter-spacing:-.067em;margin:.32em 0;outline:none}
+#ap-name b{color:#366eff;background:linear-gradient(112deg,#1054ff 20%,#70adff);background-clip:text;-webkit-text-fill-color:transparent}
+#ap-intro{font-size:clamp(19px,1.61vw,38px);max-width:22em;line-height:1.46;color:var(--muted);margin:0;white-space:pre-line;text-wrap:pretty}
+.ap-actions{display:flex;align-items:center;gap:2.45vw;margin-top:3vw;font-weight:500;flex-wrap:wrap}
+.ap-actions button{display:inline-flex;align-items:center;gap:.8em;min-height:44px}
+.ap-actions svg{fill:none;stroke:currentColor;stroke-width:1.6;width:1em}
+.ap-cta{padding:.95em 1.6em;background:linear-gradient(115deg,#1244ff,#265eff);border:1px solid #507cff80;border-radius:.55em;box-shadow:0 8px 31px #042db73a}
+#ap .ap-cta:hover{background:#346bff;color:white;box-shadow:0 3px 36px #1350ff58}
+.ap-visual{position:relative;padding-top:1.5vw}
+.ap-rig{position:relative;width:100%;aspect-ratio:1.55;isolation:isolate}
+.ap-rig:after{content:'';position:absolute;bottom:-3%;width:108%;height:20%;left:-4%;z-index:-1;background:radial-gradient(ellipse at 50% 50%,#256aff83,transparent 65%);filter:blur(8px)}
+.ap-laptop{position:absolute;inset:1% 9% 11% 5%;border-radius:1.3vw 1.3vw .5vw .5vw;padding:.78vw .67vw 1vw;background:#01030a;box-shadow:0 0 0 1px #0f172a,0 -1px 0 2px #98b3dc,0 0 0 3px #1f4375,0 19px 70px #020617,0 0 57px #1857ff52;transform:perspective(86vw) rotateY(-9deg) rotateX(3deg) rotateZ(-2deg);transform-origin:50% 100%}
+.ap-laptop img,.ap-phone img{width:100%;height:100%;display:block;object-fit:cover;object-position:top;border-radius:.66vw}
+.ap-laptop img{object-fit:fill}
+.ap-laptop i{position:absolute;top:.28vw;left:50%;width:.3vw;height:.3vw;background:#324e77;border-radius:50%}
+.ap-base{position:absolute;left:-.7%;bottom:7.8%;height:3.7%;width:94%;transform:skewX(-19deg) rotate(-1.9deg);border-radius:.23vw .23vw 1.7vw 1.7vw;background:linear-gradient(0deg,#020814,#1d3355 42%,#9fb7d2 73%,#d1e5ff 78%,#738aac 85%,#334c77);box-shadow:0 .6vw 1vw #000b}
+.ap-base:before{content:'';display:block;margin:auto;width:17%;height:40%;border-radius:0 0 1vw 1vw;background:#233551}
+.ap-phone{position:absolute;width:21.7%;aspect-ratio:.479;bottom:2.6%;right:2.6%;padding:.32vw;background:linear-gradient(145deg,#c3d6fd,#20345e 30%,#061630 65%,#90bfff);border-radius:2.06vw;transform:rotate(5deg);box-shadow:-1vw 1vw 2.8vw #000c,0 0 0 1px #6d8abb,0 0 35px #0b63ff66;overflow:hidden}
+.ap-phone img{border-radius:1.78vw;border:2px solid #010617}
+.ap-phone:hover,.ap-laptop:hover{filter:brightness(1.11)}
+.ap-dial{position:relative;margin:1.1vw 7% 0 0;display:flex;align-items:center;justify-content:center;gap:.6em;color:#d4e4ff;font-size:.82em}
+.ap-dial span{min-width:11.2em;text-align:center}
+.ap-dial b{font:normal .92em monospace;color:#699bff;margin-right:.65em}
+.ap-dial button{width:38px;height:38px;font:26px/30px Arial;border:1px solid #355488;border-radius:50%;color:#aac9fc;background:#020b1a99;padding-bottom:4px}
+.ap-dial button:hover{background:#0b2553}
+.ap-tabs{height:var(--tabsH);display:flex;gap:3.5vw;position:sticky;top:0;z-index:2;background:#010613fa;margin:0 3.3vw;padding:0 2.4vw;border-block:1px solid var(--line);font-size:1em;color:var(--muted)}
+.ap-tabs button{position:relative}
+.ap-tabs button[aria-current]{color:white}
+.ap-tabs button[aria-current]:after{content:'';position:absolute;inset:auto 0 0;height:3px;background:#306bff;box-shadow:0 -4px 24px #205eff96}
+.ap-tabs i{align-self:center;transform:skew(-34deg);background:#3877ff;width:.26em;height:1.08em;margin-left:auto;margin-right:.35em;box-shadow:-.53em 0 #305eff,-1.06em 0 #2950f5}
+.ap-body{margin:0 var(--padX)}
+.ap-body section{padding:clamp(62px,6.6vw,134px) 0;display:grid;grid-template-columns:39% 57%;justify-content:space-between;border-bottom:1px solid var(--line);scroll-margin-top:var(--tabsH)}
+.ap-body h2{margin:.5em 0 0;letter-spacing:-.042em;font-size:clamp(34px,3vw,72px);line-height:1.1;text-wrap:balance}
+.ap-body p{margin:0;white-space:pre-line;font-size:1.05em;line-height:1.65;color:#bdcce6;max-width:64ch}
+.ap-body small{color:#75a7ff;font-size:.84em;font-weight:600}
+#ap-stills,#ap-photos{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:1.5vw;margin-top:3em}
+#ap-photos:empty{display:none}
+#ap-stills button,#ap-photos button{text-align:left;color:#c4d6ef}
+#ap-stills img,#ap-photos img{display:block;width:100%;aspect-ratio:1.6;object-fit:cover;border-radius:.7em;border:1px solid #253e69;margin-bottom:.75em}
+#ap-stills button:hover img,#ap-photos button:hover img{border-color:#538cff}
+#ap-log>div{border-left:1px solid #21478c;position:relative;padding:0 0 2.2em 1.7em}
+#ap-log>div:last-child{padding-bottom:0}
+#ap-log>div:before{content:'';position:absolute;top:.37em;left:-.25em;width:.47em;height:.47em;border-radius:50%;background:#79cbff;box-shadow:0 0 14px 2px #105dff}
+#ap-log h3{margin:.4em 0;font-size:1.28em;letter-spacing:-.03em}
+#ap-log p{font-size:.96em}
+#ap-links a{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding:1em .2em;text-decoration:none}
+#ap-links a:after{content:'↗';color:#639bff;margin-left:10px}
+.ap-bottom{margin:2em 0 3.5em}
+#ap-zoom{border:1px solid #315381;border-radius:16px;background:#020a19;padding:0;color:white;max-width:96vw;max-height:97dvh}
+#ap-zoom::backdrop{background:#000619e8}
+#ap-zoom div{display:flex;align-items:center;justify-content:space-between;padding:0 18px;font-size:16px}
+#ap-zoom button{font-size:27px;height:50px;width:40px}
+#ap-zoom img{display:block;max-height:83dvh;max-width:94vw;margin:auto}
+@media(max-width:850px){
+ #ap{--padX:6vw;--tabsH:58px}.ap-top{height:66px;font-size:14px}
+ .ap-hero{grid-template-columns:100%;padding:0 var(--padX) 28px;gap:4vw}.ap-lead{padding:4vw 0 2vw}
+ .ap-meta{font-size:15px}#ap-name{font-size:13.6vw;margin:.24em 0}#ap-intro{font-size:clamp(17px,3.8vw,22px);max-width:34em}
+ .ap-actions{margin-top:5vw;gap:6.2vw;font-size:clamp(15px,3.6vw,20px)}
+ .ap-cta{padding:.86em 1.22em}
+ .ap-laptop{padding:1.45vw 1.15vw 1.6vw;border-radius:2.6vw 2.6vw 1vw 1vw;transform:perspective(160vw) rotateY(-9deg) rotateX(3deg) rotateZ(-2deg)}
+ .ap-phone{border-radius:3.6vw;padding:.53vw}.ap-phone img{border-radius:3.15vw}
+ .ap-dial{margin:2vw 0 0;font-size:14px}.ap-dial button{width:34px;height:34px}
+ .ap-tabs{gap:0;justify-content:space-between;font-size:clamp(12px,3.3vw,17px)}.ap-tabs i{display:none}
+ .ap-body section{grid-template-columns:100%;gap:26px;padding:48px 0}.ap-body h2{font-size:30px}
+ #ap-stills,#ap-photos{margin-top:0;grid-template-columns:1fr;gap:24px}
+}
+
+#ap .ap-top a,#ap .ap-bottom a{color:inherit;text-decoration:none}#ap .ap-top a:hover,#ap .ap-bottom a:hover{color:#8fdbff}
+.ap-lead,.ap-visual,.ap-body section>*{min-width:0}
+#ap-name{overflow-wrap:anywhere}
+#ap-zoom img{object-fit:contain}
+#ap-zoom button:focus-visible{outline-offset:-3px}
+#ap-zoom div{gap:12px;overflow-wrap:anywhere}#ap-zoom-title{min-width:0}
