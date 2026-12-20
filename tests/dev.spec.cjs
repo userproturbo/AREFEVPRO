@@ -28,6 +28,23 @@ test('пересборка и обновление страницы без из�
     bytes[0] ^= 1;
     fs.writeFileSync(pulse, bytes);
     await expect(page.locator('#frequency')).toHaveJSProperty('textContent', bytes.toString('base64'));
+
+    const handSource = path.join(root, 'src/hand.js');
+    fs.appendFileSync(handSource, '\n// dev hand reload');
+    await expect.poll(async () => (await page.locator('#projects-code').textContent()).includes('// dev hand reload')).toBe(true);
+    const handImage = path.join(root, 'assets/hand.png');
+    const palm = fs.readFileSync(handImage);
+    fs.writeFileSync(handImage, Buffer.concat([palm, Buffer.from([0])]));
+    await expect(page.locator('#hand-image')).toHaveJSProperty('textContent', Buffer.concat([palm, Buffer.from([0])]).toString('base64'));
+
+    await page.goto(`http://127.0.0.1:${server.address().port}/?journalEditor=1#journal`);
+    await expect(page.locator('#memory-title')).toBeVisible();
+    await expect(page.locator('#memory-new-post')).toHaveCount(0);
+    await expect(page.locator('#memory-editor-code')).toHaveCount(0);
+    const journalSource = path.join(root, 'src/memory-orbit.js');
+    fs.appendFileSync(journalSource, '\n// dev memory reload');
+    await expect.poll(async()=> (await page.locator('#memory-code').textContent()).includes('// dev memory reload')).toBe(true);
+
   } finally {
     await page.close();
     server.close();

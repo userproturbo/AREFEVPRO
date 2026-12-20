@@ -27,7 +27,7 @@ async function render() {
     await page.waitForFunction(() => document.querySelector('.brand.show'), null, { polling: 50 });
     await page.evaluate(() => {
       const song = document.querySelector('#song');
-      const svg = document.querySelector('h1 svg');
+      const svg = document.querySelector('#portrait-title svg');
       const animations = document.getAnimations();
       svg.pauseAnimations();
       for (const animation of animations) animation.pause();

@@ -1,0 +1,35 @@
+<section id="journal" class="memory-screen split-list-screen" hidden aria-labelledby="memory-title">
+ <div class="memory-hero section-scene">
+  <canvas id="memory-canvas" aria-label="Цифровой портрет Олега и орбита воспоминаний. Все снимки также доступны в записях." role="img"></canvas>
+  <p id="memory-scene-failure" hidden>Не удалось загрузить сцену. Записи доступны.</p>
+ </div>
+ <div id="memory-tip" hidden></div>
+ <div class="memory-content section-rail" aria-label="Записи журнала">
+  <h1 id="memory-title" class="sr section-heading" tabindex="-1">Цифровая память</h1>
+  <div id="memory-mast" aria-hidden="true">@@memoryTitle@@<i></i></div>
+  <div class="memory-tools section-toolbar">
+   <div id="memory-kinds" class="section-types" role="group" aria-label="Формат записей"></div>
+   <div class="memory-actions">
+    <button id="memory-saved" aria-label="Избранное" title="Избранное" aria-pressed="false"><svg class="memory-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V3H19V21L12 16Z"/></svg></button>
+    <button id="memory-dates" aria-label="Календарь и темы" title="Календарь и темы" aria-haspopup="dialog" aria-pressed="false"><svg class="memory-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10H21M8 3V7M16 3V7M7 14H9M11 14H13M15 14H17"/></svg></button>
+    <button id="memory-find" aria-label="Поиск" title="Поиск" aria-expanded="false" aria-controls="memory-query"><svg class="memory-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.2" cy="10.2" r="8.3"/><path d="M16.2 16.2L23 23"/></svg></button>
+    @@journalEditorButton@@
+   </div>
+   <div id="memory-query" class="section-query" hidden><label class="sr" for="memory-search">Искать по тексту и рубрикам</label><input type="search" id="memory-search" placeholder="Поиск по тексту и рубрикам" autocomplete="off"><button id="memory-cancel" aria-label="Закрыть поиск">✕</button></div>
+  </div>
+  <div class="section-list-wrap"><div id="memory-feed" class="section-list" role="region" aria-label="Демонстрационные записи журнала" tabindex="0"></div><div class="section-track" hidden aria-hidden="true"><div class="section-thumb"></div></div></div>
+  <div id="memory-empty" class="section-empty" hidden><p></p><button class="memory-reset">Сбросить фильтры</button></div>
+  <div id="memory-counter" class="sr" role="status"></div><p class="memory-demo-note">Демонстрационные записи и иллюстрации.</p>
+ </div>
+ <dialog id="memory-archive" class="memory-dialog" aria-labelledby="memory-archive-title"><button class="memory-round memory-dismiss" aria-label="Закрыть календарь">×</button><h2 id="memory-archive-title">Календарь</h2>
+  <label>Месяц<select id="memory-month"><option value="">Все месяцы</option></select></label>
+  <label id="memory-date-label" hidden>Дата<select id="memory-day"><option value="">Все дни</option></select></label>
+  <label>Тема<select id="memory-topic"><option value="">Все темы</option></select></label>
+  <button id="memory-clear-date" type="button">Сбросить</button><button id="memory-apply-date" class="memory-primary" type="button">Показать</button>
+ </dialog>
+ @@journalEditorForm@@
+ <div id="memory-toast" role="status" hidden></div>
+</section>
+<section id="memory-reader" class="memory-screen" hidden aria-labelledby="memory-reader-title">
+ <div class="memory-reader-inner"><a id="memory-back" href="#journal">← К журналу</a><div id="memory-detail"></div></div>
+</section>

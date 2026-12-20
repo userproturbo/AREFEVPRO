@@ -1,0 +1,15 @@
+<dialog id="memory-editor" class="memory-dialog" aria-labelledby="memory-editor-title">
+ <button class="memory-round memory-dismiss" aria-label="Закрыть редактор">×</button>
+ <form id="memory-new-post">
+  <h2 id="memory-editor-title">Новая запись</h2>
+  <p class="memory-hint">Локальная запись хранится в этом браузере по текущему адресу. При очистке данных она может исчезнуть. Сохраните оригиналы отдельно. Записи из автономного прототипа автоматически не переносятся.</p>
+  <label>Дата<input type="date" name="date" required></label>
+  <label>Заголовок<input name="title" maxlength="110" placeholder="Можно оставить пустым"></label>
+  <label>Текст<textarea name="text" rows="4" placeholder="Что хочется запомнить?"></textarea></label>
+  <label>Рубрика<input name="tag" maxlength="42" placeholder="Например, PROжизнь"></label>
+  <label>Фото или одно видео<input type="file" name="media" multiple accept="image/*,video/*"></label>
+  <p class="memory-hint">До 8 фотографий или один ролик. Всего до 50 МБ.</p>
+  <p id="memory-editor-error" role="alert"></p>
+  <button class="memory-primary" type="submit">Сохранить в браузере</button>
+ </form>
+</dialog>
