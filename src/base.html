@@ -127,6 +127,15 @@ details p{margin-top:0}
 
 .section-open #portrait-title *,.background-tab .brand *,.background-tab #portrait-title *,.background-tab #projects-title *{animation-play-state:paused!important}
 @@sectionListCSS@@
+html[data-particle-scroll] .split-list-screen .section-track{visibility:hidden}
+html[data-particle-scroll] :is(#projects,#project-detail,#journal,#memory-reader,#page){scrollbar-width:none}
+html[data-particle-scroll] :is(#projects,#project-detail,#journal,#memory-reader,#page)::-webkit-scrollbar{display:none}
+#particle-scrollbar{position:fixed;z-index:3;touch-action:none;width:30px;cursor:pointer;user-select:none;outline-offset:1px;border-radius:5px}
+#particle-scrollbar.drag{cursor:grabbing}
+#particle-scrollbar canvas{width:64px;pointer-events:none;position:absolute;height:100%;left:50%;transform:translateX(-50%);top:0}
+#particle-scrollbar.pocket{pointer-events:none}
+#particle-scrollbar.pocket canvas{transform:translateX(-50%) scaleX(.55)}
+@media(forced-colors:active){.split-list-screen .section-track{visibility:hidden}.split-list-screen .section-list{scrollbar-color:auto;scrollbar-width:thin}.split-list-screen .section-list::-webkit-scrollbar{display:block}}
 @@projectsCSS@@
 @@journalCSS@@
 </style></head>
@@ -179,4 +188,5 @@ details p{margin-top:0}
 @@memoryController@@
 @@journalJS@@</script>
 @@journalEditorScript@@
-<script>@@js@@</script></body></html>
+<script>@@js@@</script>
+<script id="particle-scrollbar-code">@@particleScrollbar@@</script></body></html>

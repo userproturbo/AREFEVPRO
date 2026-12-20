@@ -21,6 +21,7 @@ function build(root = path.resolve(__dirname, '..'), { journalEditor = false } =
     title: read('src/title.svg'),
     sectionListCSS: read('src/section-list.css'),
     sectionListJS: read('src/section-list.js'),
+    particleScrollbar: read('src/particle-scrollbar.js'),
     projectsCSS: read('src/projects.css'),
     hand: data('hand.png'),
     handJS: read('src/hand.js'),
