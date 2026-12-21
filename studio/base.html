@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#020815"><title>AREFEVPRO Studio V3.3 · Сегодня</title>
+<style>@@styles@@</style>
+</head>
+<body>
+<div class="underlay" hidden></div>
+<aside id="rail">
+ <div class="brand"><svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg"  viewBox="0 0 1070 138" role="img" aria-labelledby="name">
+  <title id="name">AREFEVPRO</title>
+  <defs>
+    <path id="R" fill-rule="evenodd" d="M0 0H63C89 0 104 13 104 35C104 52 95 64 77 68L109 100H75L46 70H24V100H0ZM24 21V49H62C74 49 80 44 80 35C80 26 74 21 62 21Z"/>
+    <path id="E" d="M0 0H94V21H24V39H90V60H24V79H95V100H0Z"/>
+    <g id="pro-glyphs" transform="translate(168 34)" fill="#fff">
+      <path fill-rule="evenodd" d="M556 0H618C644 0 659 14 659 36C659 58 644 72 618 72H580V100H556ZM580 21V51H617C629 51 635 46 635 36C635 26 629 21 617 21Z"/>
+      <use xlink:href="#R" x="669"/>
+      <path fill-rule="evenodd" transform="translate(779 0)" d="M60 -2C98 -2 119 17 119 50S98 102 60 102S1 83 1 50S22 -2 60 -2ZM60 20C37 20 26 30 26 50S37 80 60 80S94 70 94 50S83 20 60 20Z"/>
+    </g>
+    <linearGradient id="pro-tint" gradientUnits="userSpaceOnUse" x1="724" x2="1066" y1="0" y2="0">
+      <stop offset="0" stop-color="#0036ff"/>
+      <stop offset=".46" stop-color="#194aff"/>
+      <stop offset="1" stop-color="#9bb3ff"/>
+    </linearGradient>
+    <linearGradient id="wave-ink" x1="0" x2="1" y1=".42" y2=".58">
+      <stop stop-color="#2455ff" stop-opacity="0"/>
+      <stop offset=".24" stop-color="#2455ff" stop-opacity=".85"/>
+      <stop offset=".4" stop-color="#2455ff"/>
+      <stop offset=".53" stop-color="#65bdff"/>
+      <stop offset=".565" stop-color="#e1f6ff"/>
+      <stop offset=".61" stop-color="#65bdff"/>
+      <stop offset=".73" stop-color="#2455ff"/>
+      <stop offset="1" stop-color="#2455ff" stop-opacity="0"/>
+    </linearGradient>
+    <mask id="letter-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="1070" height="138" style="mask-type:alpha">
+      <use xlink:href="#letters"/>
+      <use xlink:href="#pro-glyphs"/>
+    </mask>
+  </defs>
+  <g id="letters" fill="#fff">
+    <path d="M3 134L76 4H86L126 75L102 86L81 48L33 134ZM110 101L134 90L159 134H129Z"/>
+    <g transform="translate(168 34)">
+      <use xlink:href="#R"/>
+      <use xlink:href="#E" x="118"/>
+      <path d="M225 0H318V21H249V42H312V63H249V100H225Z"/>
+      <use xlink:href="#E" x="330"/>
+      <path d="M431 0H459L490 71L522 0H549L503 100H477Z"/>
+    </g>
+  </g>
+  <g class="pro">
+    <g mask="url(#letter-mask)">
+      <rect x="720" width="350" height="138" fill="url(#pro-tint)"/>
+      <g class="pro-cover" fill="#fff" display="none">
+        <rect x="720" width="113" height="138"/>
+        <rect x="831" width="117" height="138"/>
+        <rect x="947" width="123" height="138"/>
+      </g>
+    </g>
+  </g>
+  <g class="brand-light" opacity="0">
+    <g mask="url(#letter-mask)">
+      <rect width="410" height="138" fill="url(#wave-ink)"/>
+    </g>
+  </g>
+  <path class="crossbar" fill="#2455ff" d="M57 102L155 56V77L57 123Z"/>
+</svg>
+<b>STUDIO</b></div>
+ <nav id="links"></nav>
+ <div class="lower">
+  <a id="site-return" class="studio-site-link" href="@@site@@"><i data-icon="up"></i><span>Перейти на сайт<small id="site-return-section" hidden></small></span></a>
+  <button data-panel="settings"><i data-icon="settings"></i>Настройки</button>
+  <div class="profile"><span class="avatar">ОА</span>Олег Арефьев</div>
+ </div>
+</aside>
+<main>
+ <div class="top">
+  <button id="hamb" aria-label="Меню"><i data-icon="menu"></i></button>
+  <button class="search" data-panel="search"><i data-icon="search"></i><span>Поиск</span><kbd>⌘ K</kbd></button>
+  <div class="actions">
+   <button id="pause" aria-label="Остановить анимацию" title="Остановить анимацию"></button>
+   <button data-panel="mail" aria-label="Почта" title="Почта" class="with-dot"><i data-icon="mail"></i></button>
+   <button data-panel="services" aria-label="Подключения" title="Подключения"><i data-icon="sliders"></i></button>
+  </div>
+ </div>
+ <section class="hero">
+  <div class="stage" id="stage">
+   <img id="face" alt="" src="@@face@@">
+   <canvas id="solid" aria-hidden="true"></canvas><canvas id="spark" aria-hidden="true"></canvas>
+   <button class="touch" id="touch" title="Показать состояния помощника" aria-label="Показать состояния помощника"></button>
+  </div>
+  <canvas id="wave" aria-hidden="true"></canvas>
+  <div class="lead">
+   <div class="date" id="date"></div>
+   <h1 id="greet">Добрый вечер, <span>Олег!</span></h1>
+   <form id="capture">
+    <textarea id="note" rows="2" placeholder="Что ты хочешь запомнить?" maxlength="5000" aria-label="Новая заметка"></textarea>
+    <div id="attached" hidden></div>
+    <div class="entry-actions">
+     <button type="button" class="privacy" data-panel="privacy"><i data-icon="lock"></i>Только я</button>
+     <button type="button" id="attach" title="Прикрепить файл на время сеанса" aria-label="Прикрепить файл"><i data-icon="clip"></i></button>
+     <input type="file" id="upload" hidden>
+     <button type="button" class="mic" aria-label="Показать голосовой режим без записи" title="Голосовой режим · Имитация"><i data-icon="mic"></i></button>
+     <button class="primary" type="submit" title="Во входящие" aria-label="Сохранить во входящие"><i data-icon="right"></i></button>
+    </div>
+   </form>
+  </div>
+  <button id="zoom" aria-label="Развернуть анимацию" title="Развернуть анимацию"><i data-icon="expand"></i></button><button id="mode" title="Запустить демонстрацию помощника"><span class="equal"><i></i><i></i><i></i><i></i><i></i></span><span id="status" role="status">Готов помочь</span><i data-icon="play"></i></button>
+ </section>
+ <div class="home">
+  <div class="section-title"><h2>Мои проекты</h2><button class="more" data-panel="projects">Все проекты <i data-icon="right"></i></button></div>
+  <div class="projects">@@cards@@</div>
+  <div class="bottom">
+   <div class="box"><div class="section-title"><h2>Задачи на сегодня</h2><button data-panel="tasks" title="Все задачи" aria-label="Все задачи"><i data-icon="right"></i></button></div><div id="tasks"></div></div>
+   <button class="box system" data-panel="server">
+    <div class="section-title"><h2>Домашний сервер</h2><small>Демо <i data-icon="up"></i></small></div>
+    <div class="rack">
+     <div class="rack-left"><div class="online"><i class="led"></i>Сервер в сети</div><svg class="nas" viewBox="0 0 480 340" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<defs>
+<linearGradient id="nasFront" x2="1" y2="1"><stop stop-color="#062036"/><stop offset=".48" stop-color="#030b15"/><stop offset="1" stop-color="#0b2840"/></linearGradient>
+<linearGradient id="nasChrome" x2=".95" y2=".37"><stop stop-color="#15c4ff"/><stop offset=".065" stop-color="#d1fbff"/><stop offset=".145" stop-color="#2970ae"/><stop offset=".29" stop-color="#082035"/><stop offset=".68" stop-color="#164b81"/><stop offset=".82" stop-color="#8acffa"/><stop offset=".92" stop-color="#ebffff"/><stop offset="1" stop-color="#1376b5"/></linearGradient>
+<linearGradient id="nasRoof" x1="0" x2=".78" y1=".24" y2=".97"><stop stop-color="#104c7e"/><stop offset=".25" stop-color="#031322"/><stop offset=".65" stop-color="#0d2947"/><stop offset=".87" stop-color="#18568a"/><stop offset=".91" stop-color="#62bcff"/><stop offset="1" stop-color="#0a162a"/></linearGradient>
+<linearGradient id="nasRight" x2=".52" y2="1"><stop stop-color="#2469a1"/><stop offset=".2" stop-color="#071928"/><stop offset=".7" stop-color="#04101f"/><stop offset="1" stop-color="#174876"/></linearGradient>
+<radialGradient id="nasFloor"><stop stop-color="#089cee" stop-opacity=".73"/><stop offset="1" stop-color="#0084ff" stop-opacity="0"/></radialGradient>
+<radialGradient id="nasMask"><stop offset=".4" stop-color="white"/><stop offset="1" stop-color="black"/></radialGradient>
+<radialGradient id="nasGreen"><stop stop-color="#edffe9"/><stop offset=".15" stop-color="#76ff61"/><stop offset=".28" stop-color="#1aff5b" stop-opacity=".56"/><stop offset="1" stop-color="#05ed56" stop-opacity="0"/></radialGradient>
+<pattern id="nasGrill" width="6" height="7" patternUnits="userSpaceOnUse"><rect width="6" height="7" fill="#184469"/><path d="M1 0h4l1 2-1 1H1L0 2ZM-2 4h4l1 1-1 2h-4zm6 0h4v3H4L3 5Z" fill="#010810"/></pattern>
+<mask id="nasFade"><ellipse cx="240" cy="197" rx="250" ry="153" fill="url(#nasMask)"/></mask>
+</defs>
+<g mask="url(#nasFade)">
+<ellipse cx="247" cy="238" rx="228" ry="80" fill="url(#nasFloor)"/>
+<g fill="none" stroke="#159fef" stroke-width=".9"><path opacity=".5" d="M0 30l510 130M0 165l510 -240"/><path opacity=".5" d="M0 44l510 130M0 184l510 -240"/><path opacity=".5" d="M0 58l510 130M0 203l510 -240"/><path opacity=".5" d="M0 72l510 130M0 222l510 -240"/><path opacity=".5" d="M0 86l510 130M0 241l510 -240"/><path opacity=".5" d="M0 100l510 130M0 260l510 -240"/><path opacity=".5" d="M0 114l510 130M0 279l510 -240"/><path opacity=".5" d="M0 128l510 130M0 298l510 -240"/><path opacity=".5" d="M0 142l510 130M0 317l510 -240"/><path opacity=".5" d="M0 156l510 130M0 336l510 -240"/><path opacity=".5" d="M0 170l510 130M0 355l510 -240"/><path opacity=".5" d="M0 184l510 130M0 374l510 -240"/><path opacity=".5" d="M0 198l510 130M0 393l510 -240"/><path opacity=".5" d="M0 212l510 130M0 412l510 -240"/><path opacity=".5" d="M0 226l510 130M0 431l510 -240"/><path opacity=".5" d="M0 240l510 130M0 450l510 -240"/><path opacity=".5" d="M0 254l510 130M0 469l510 -240"/><path opacity=".5" d="M0 268l510 130M0 488l510 -240"/><path opacity=".5" d="M0 282l510 130M0 507l510 -240"/><path opacity=".5" d="M0 296l510 130M0 526l510 -240"/><path opacity=".5" d="M0 310l510 130M0 545l510 -240"/></g>
+<path d="M41 249L212 162L435 220L280 316Z" stroke="#45dfff" stroke-width="2" fill="none"/>
+<g stroke="#3b8cff" stroke-width="1" opacity=".29"><path d="M18 32v185"/><path d="M38 32v176"/><path d="M58 32v167"/><path d="M78 32v158"/><path d="M98 32v149"/><path d="M118 32v140"/><path d="M138 32v131"/><path d="M158 32v122"/><path d="M178 32v113"/><path d="M198 32v104"/><path d="M218 32v95"/><path d="M238 32v86"/><path d="M258 32v95"/><path d="M278 32v104"/><path d="M298 32v113"/><path d="M318 32v122"/><path d="M338 32v131"/><path d="M358 32v140"/><path d="M378 32v149"/><path d="M398 32v158"/><path d="M418 32v167"/><path d="M438 32v176"/><path d="M458 32v185"/></g>
+</g>
+<path d="M87 243L268 290L404 208L224 179Z" fill="#000818" opacity=".92"/>
+<g transform="translate(96 224)"><ellipse cy="23" rx="34" ry="11" fill="url(#nasFloor)"/><rect width="21" height="22" rx="4" fill="url(#nasChrome)" stroke="#6cf5ff"/><path d="M3 19h15" stroke="#7eefff" stroke-width="2"/></g><g transform="translate(259 269)"><ellipse cy="23" rx="34" ry="11" fill="url(#nasFloor)"/><rect width="21" height="22" rx="4" fill="url(#nasChrome)" stroke="#6cf5ff"/><path d="M3 19h15" stroke="#7eefff" stroke-width="2"/></g><g transform="translate(383 198)"><ellipse cy="23" rx="34" ry="11" fill="url(#nasFloor)"/><rect width="21" height="22" rx="4" fill="url(#nasChrome)" stroke="#6cf5ff"/><path d="M3 19h15" stroke="#7eefff" stroke-width="2"/></g>
+<path d="M92 79L237 21Q244 18 257 21L390 47Q410 51 410 71L410 191Q410 208 400 212L281 281Z" fill="url(#nasRight)" stroke="#62dcff" stroke-width="2"/>
+<path d="M94 78L237 21Q244 18 257 21L390 47Q407 51 409 64L285 130L247 137Z" fill="url(#nasRoof)" stroke="#9cdfff" stroke-width="1.3"/>
+<path d="M113 85L258 22M251 119L383 48M157 54L318 89M218 29L376 64M142 92L282 27M222 110L353 42" stroke="#3799da" fill="none" stroke-width="1" opacity=".64"/>
+<path d="M280 135l128-69m-121 194 122-69" stroke="#72caff" stroke-width="1"/>
+<g transform="matrix(.93 -.51 0 1 312 170)"><rect width="78" height="48" rx="4" fill="url(#nasGrill)" stroke="#082138" stroke-width="2"/></g>
+<g transform="matrix(1 .245 0 1 84 74)">
+<rect width="204" height="164" rx="17" fill="url(#nasChrome)" stroke="#a1edff" stroke-width="2"/>
+<rect x="6" y="6" width="192" height="152" rx="12" fill="url(#nasFront)" stroke="#124676" stroke-width="3"/>
+<rect x="10" y="9" width="184" height="146" rx="10" fill="#020b16" stroke="#82d8ff" stroke-width="1.4"/>
+<g transform="translate(17,15)">
+<rect width="38" height="132" rx="3.5" fill="url(#nasFront)" stroke="#518cb7" stroke-width="1.3"/>
+<rect x="4" y="27" width="30" height="81" rx="2" fill="url(#nasGrill)"/>
+<rect x="4" y="111" width="30" height="17" rx="1" fill="#01040c" stroke="#1c4563"/>
+<path d="M6 125h26M2 3h34" stroke="#5d9dcc" opacity=".6" stroke-width="1.5"/>
+<circle cx="19" cy="14" r="13" fill="url(#nasGreen)" style="animation-delay:-0s" class="disk"/>
+<circle cx="19" cy="14" r="2" fill="#abff95"/></g><g transform="translate(60,15)">
+<rect width="38" height="132" rx="3.5" fill="url(#nasFront)" stroke="#518cb7" stroke-width="1.3"/>
+<rect x="4" y="27" width="30" height="81" rx="2" fill="url(#nasGrill)"/>
+<rect x="4" y="111" width="30" height="17" rx="1" fill="#01040c" stroke="#1c4563"/>
+<path d="M6 125h26M2 3h34" stroke="#5d9dcc" opacity=".6" stroke-width="1.5"/>
+<circle cx="19" cy="14" r="13" fill="url(#nasGreen)" style="animation-delay:-0.78s" class="disk"/>
+<circle cx="19" cy="14" r="2" fill="#abff95"/></g><g transform="translate(103,15)">
+<rect width="38" height="132" rx="3.5" fill="url(#nasFront)" stroke="#518cb7" stroke-width="1.3"/>
+<rect x="4" y="27" width="30" height="81" rx="2" fill="url(#nasGrill)"/>
+<rect x="4" y="111" width="30" height="17" rx="1" fill="#01040c" stroke="#1c4563"/>
+<path d="M6 125h26M2 3h34" stroke="#5d9dcc" opacity=".6" stroke-width="1.5"/>
+<circle cx="19" cy="14" r="13" fill="url(#nasGreen)" style="animation-delay:-1.56s" class="disk"/>
+<circle cx="19" cy="14" r="2" fill="#abff95"/></g><g transform="translate(146,15)">
+<rect width="38" height="132" rx="3.5" fill="url(#nasFront)" stroke="#518cb7" stroke-width="1.3"/>
+<rect x="4" y="27" width="30" height="81" rx="2" fill="url(#nasGrill)"/>
+<rect x="4" y="111" width="30" height="17" rx="1" fill="#01040c" stroke="#1c4563"/>
+<path d="M6 125h26M2 3h34" stroke="#5d9dcc" opacity=".6" stroke-width="1.5"/>
+<circle cx="19" cy="14" r="13" fill="url(#nasGreen)" style="animation-delay:-2.34s" class="disk"/>
+<circle cx="19" cy="14" r="2" fill="#abff95"/></g>
+</g>
+<path d="M99 77L266 117M288 135v124" fill="none" stroke="#d7faff" stroke-width="2.6"/>
+<path d="M91 235L270 281 400 211" stroke="#01d9ff" stroke-width="2" fill="none"/>
+</svg></div>
+     <div class="stats">
+      <div class="cpu">CPU <b id="load">18%</b></div>
+      <svg class="graph" viewBox="0 0 320 66" preserveAspectRatio="none" aria-hidden="true">
+       <defs><linearGradient id="chartFill" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#02baff" stop-opacity=".56"/><stop offset="1" stop-color="#1474fa" stop-opacity=".05"/></linearGradient></defs>
+       <path id="area" fill="url(#chartFill)"/><path id="line" stroke="#27c8ff" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round" fill="none"/>
+      </svg>
+      <div class="storage">Хранилище <span>2,4 / 8 ТБ</span></div>
+      <div class="bar"><div></div></div>
+      <div class="copytime"><span>✓</span>Копия в 03:00</div>
+     </div>
+    </div>
+   </button>
+  </div>
+  <footer><span>Локальный режим · Данные до перезагрузки</span><button data-panel="services">Подключения <i data-icon="up"></i></button></footer>
+ </div>
+</main>
+<dialog id="drawer" aria-labelledby="heading"><div class="dh"><h2 id="heading"></h2><button id="close" aria-label="Закрыть"><i data-icon="close"></i></button></div><div id="inner"></div></dialog>
+<div id="toast" role="status" hidden></div>
+<script id="studio-config" type="application/json">@@config@@</script>
+<script id="studio-catalog" type="application/json">@@catalog@@</script>
+<script>@@navigation@@</script>
+<script>@@scene@@</script>
+<script>@@ui@@</script>
+
+</body></html>

@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "node tools/dev.cjs",
     "dev:journal": "node tools/dev.cjs --journal-editor",
+    "dev:all": "node tools/dev-all.cjs",
+    "build:studio": "node tools/studio-build.cjs",
     "build": "node tools/build.cjs",
     "test": "node tools/check.cjs && node tools/check-memory.cjs",
     "test:e2e": "npm run build && playwright test",
