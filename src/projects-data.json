@@ -28,11 +28,7 @@
   },
   {
     "id": "arefevpro",
-    "title": "AREFEVPRO",
     "category": "code",
-    "cover": "project-arefevpro.webp",
-    "description": "Личный цифровой журнал с интерактивным портретом и звуком.",
-    "status": "В разработке",
-    "summary": "Личный цифровой журнал с интерактивным портретом и музыкой."
+    "cover": "project-arefevpro.webp"
   }
 ]

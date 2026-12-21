@@ -8,6 +8,9 @@ function createProjects({audio,bands,motion,openProject,backToCatalog}) {
  const toggle=$('#project-search-toggle'),panel=$('#project-search-panel'),search=$('#project-search');
  const image='data:image/png;base64,'+$('#hand-image').textContent,records=JSON.parse($('#projects-data').textContent);
  const layout=createSectionList(catalog,grid);
+ const contentNode=$('#ap-data'),projectContent=JSON.parse(contentNode.textContent);
+ const detailedProject=records.find(record=>record.id==='arefevpro');
+ Object.assign(detailedProject,{title:projectContent.name,status:projectContent.status,summary:projectContent.summary});
  let category='all',scroll=0,selected=null,rowIndex=0,hand=null,pending=false,active=false,paused=false,failed=false;
  const cards=new Map(),pulse=$('#project-pulse path');
  function impulse(card){
@@ -34,6 +37,14 @@ function createProjects({audio,bands,motion,openProject,backToCatalog}) {
   for(const button of filters)button.setAttribute('aria-pressed',String(button.dataset.filter===category));
   empty.hidden=count!==0;grid.hidden=count===0;$('#project-counter').textContent='Найдено проектов — '+count;if(reset&&active)layout.setScroll(catalog.clientWidth<=850?catalog.querySelector('.projects-content').offsetTop:0);layout.updateTrack();
  }
+ function updateDetailedCard(data){
+  Object.assign(detailedProject,{title:data.name,status:data.status,summary:data.summary});
+  const card=cards.get(detailedProject.id);card.setAttribute('aria-label',data.name);
+  card.querySelector('.section-name').textContent=data.name;card.querySelector('.section-meta span').textContent=data.status;card.querySelector('.section-description').textContent=data.summary;
+  renderCards();layout.resize();
+ }
+ const detailedPage=createProjectPage({parent:detail,initialData:projectContent,motion,backToCatalog,onCardChange:updateDetailedCard});
+ if(contentNode.dataset.openProject==='true'&&!location.hash)history.replaceState(null,'','#projects/arefevpro');
  function searchOpen(on,focus=true){panel.hidden=!on;toggle.setAttribute('aria-expanded',String(on));layout.resize();if(focus)(on?search:toggle).focus({preventScroll:true})}
  for(const button of filters)button.onclick=()=>{category=button.dataset.filter;renderCards(true)};
  toggle.onclick=()=>{if(panel.hidden)searchOpen(true);else closeSearch()};
@@ -50,15 +61,15 @@ function createProjects({audio,bands,motion,openProject,backToCatalog}) {
  function getState(){const shown=[...cards.values()].filter(card=>!card.hidden),index=shown.indexOf(cards.get(selected));if(index>=0)rowIndex=index;return {category,query:search.value,searchOpen:!panel.hidden,scroll:active?layout.getScroll():scroll,selected,rowIndex}}
  function showCatalog(restore=false,state=null){
   if(restore||state){category=state?.category||'all';search.value=state?.query||'';searchOpen(!!state?.searchOpen,false);selected=state?.selected||null;rowIndex=state?.rowIndex||0;scroll=state?.scroll||0;renderCards()}
-  detail.hidden=true;catalog.hidden=false;catalog.classList.remove('projects-inactive');active=true;layout.show();
+  detailedPage.hide();detail.hidden=true;catalog.hidden=false;catalog.classList.remove('projects-inactive');active=true;layout.show();
   const chosen=selected&&cards.get(selected),shown=[...cards.values()].filter(c=>!c.hidden),card=chosen&&!chosen.hidden?chosen:shown[Math.min(rowIndex,shown.length-1)];
   layout.setScroll(scroll);syncHand();const focus=(restore||state?.selected)&&card||title;focus.focus({preventScroll:true});if(focus===card&&card!==chosen)card.scrollIntoView({block:'nearest'});
  }
- function hide(){if(active)scroll=layout.getScroll();active=false;layout.hide();if(hand)hand.setActive(false);catalog.classList.add('projects-inactive');catalog.hidden=true;detail.hidden=true}
- function showDetail(id){const record=records.find(project=>project.id===id);if(!record)return false;hide();detail.hidden=false;const heading=$('#project-detail-title');heading.textContent=record.title;$('#project-detail-cover').src=record.cover;$('#project-detail-description').textContent=record.description;detail.scrollTop=0;heading.focus({preventScroll:true});return true}
- function setPaused(on){paused=on;if(hand)hand.setPaused(on)}
+ function hide(){if(active)scroll=layout.getScroll();active=false;layout.hide();if(hand)hand.setActive(false);catalog.classList.add('projects-inactive');catalog.hidden=true;detailedPage.hide();detail.hidden=true}
+ function showDetail(id){const record=records.find(project=>project.id===id);if(!record)return false;hide();detail.hidden=false;if(record===detailedProject){detailedPage.show();return true}const heading=$('#project-detail-title');heading.textContent=record.title;$('#project-detail-cover').src=record.cover;$('#project-detail-description').textContent=record.description;detail.scrollTop=0;heading.focus({preventScroll:true});return true}
+ function setPaused(on){paused=on;detailedPage.setPaused(on);if(hand)hand.setPaused(on)}
  function closeSearch(){if(!active||panel.hidden)return false;search.value='';searchOpen(false);renderCards(true);return true}
- function destroy(){active=false;observer.disconnect();layout.destroy();if(hand)hand.destroy();hand=null}
+ function destroy(){active=false;detailedPage.destroy();observer.disconnect();layout.destroy();if(hand)hand.destroy();hand=null}
  window.addEventListener('pagehide',event=>{if(!event.persisted)destroy()});hide();
- return {showCatalog,showDetail,hide,setPaused,closeSearch,getState,has:id=>cards.has(id)};
+ return {showCatalog,showDetail,hide,setPaused,closeSearch,closeTop:detailedPage.closeTop,getState,has:id=>cards.has(id)};
 }

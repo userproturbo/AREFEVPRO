@@ -45,6 +45,18 @@ test('пересборка и обновление страницы без из�
     fs.appendFileSync(journalSource, '\n// dev memory reload');
     await expect.poll(async()=> (await page.locator('#memory-code').textContent()).includes('// dev memory reload')).toBe(true);
 
+    const base=`http://127.0.0.1:${server.address().port}/`;
+    await page.goto(base+'?journalEditor=1#projects/arefevpro');
+    await expect(page.locator('#ap-name')).toHaveText('AREFEVPRO');
+    await expect(page.locator('#ap-edit')).toHaveCount(0);
+    await expect(page.locator('#project-editor-code')).toHaveCount(0);
+    expect((await page.request.get(base+'__project-reader')).status()).toBe(404);
+    const content=path.join(root,'src/project-content.json');
+    const data=JSON.parse(fs.readFileSync(content,'utf8'));data.name='Проверка обновления проекта';
+    fs.writeFileSync(content,JSON.stringify(data));
+    await expect(page.locator('#ap-name')).toHaveText(data.name);
+    await page.locator('#ap-back').click();await expect(page.getByRole('link',{name:data.name,exact:true})).toBeVisible();
+
   } finally {
     await page.close();
     server.close();
