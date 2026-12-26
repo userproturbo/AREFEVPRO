@@ -10,15 +10,15 @@ function listen(server,port){
   server.once('error',failed);server.once('listening',started);server.listen(port,'127.0.0.1');
  });
 }
-async function startCombined(root=defaultRoot,{sitePort=3004,studioPort=3005}={}){
- const local={config:null};
+async function startCombined(root=defaultRoot,{sitePort=3004,studioPort=3005,apiProxy=null}={}){
+ const local={config:null,apiProxy};
  const site=createDevServer(root,{local}),author=createDevServer(root,{journalEditor:true,local});
  const close=()=>Promise.all([site.shutdown(),author.shutdown()]);
  try{
   const siteBound=await listen(site,sitePort),authorBound=await listen(author,studioPort);
   local.config=configuration(root,{sitePort:siteBound,studioPort:authorBound});
   // Check Studio before announcing both addresses; never write the public reader from the author server.
-  buildStudio(root,{config:local.config,write:false});
+  buildStudio(root,{config:apiProxy?{...local.config,notesMode:"database"}:local.config,write:false});
   return {site,author,config:local.config,close};
  }catch(error){await close();throw error}
 }

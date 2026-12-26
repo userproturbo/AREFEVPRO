@@ -7,3 +7,13 @@ __pycache__/
 /playwright-report/
 
 /dist/studio/
+
+# STUDIO-02A generated server code and local configuration
+/server/dist/
+/server/src/generated/
+.env
+.env.*
+!.env.example
+secrets.json
+workspace.lock
+*.dump

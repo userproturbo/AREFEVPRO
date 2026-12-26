@@ -2,6 +2,8 @@
 'use strict';
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)],el=(tag,value,parent,cls)=>{let n=document.createElement(tag);if(value)n.textContent=value;if(cls)n.className=cls;if(parent)parent.append(n);return n};
 const config=JSON.parse($('#studio-config').textContent),navigation=createStudioNavigation(config),catalog=JSON.parse($('#studio-catalog').textContent);
+const persistent=config.notesMode==='database',api=persistent?createNotesClient():null;
+let permanentCount=null;
 const cards=new Map(all('[data-project]').map(card=>[card.dataset.project,card]));
 const returned=navigation.returnRoute;$('#site-return').href=navigation.site(returned);
 if(returned){
@@ -10,8 +12,10 @@ if(returned){
  const section=titles[returned]||(project?'К проекту '+project.title:'К записи журнала');
  const hint=$('#site-return-section');hint.textContent=section;hint.hidden=false;$('#site-return').title='Вернуться на сайт · '+section;
 }
-let dirty=false;
-function protectSession(){if(dirty)return;dirty=true;window.addEventListener('beforeunload',event=>{event.preventDefault();event.returnValue=''})}
+let dirty=false,draftDirty=false,protectedSession=false;
+function warnLeave(event){event.preventDefault();event.returnValue=''}
+function syncGuard(){const needed=dirty||draftDirty;if(needed===protectedSession)return;protectedSession=needed;if(needed)window.addEventListener('beforeunload',warnLeave);else window.removeEventListener('beforeunload',warnLeave)}
+function protectSession(){dirty=true;syncGuard()}
 
 const icons={expand:'M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6',shrink:'M9 3v6H3m12-6v6h6M3 15h6v6m6 0v-6h6',
  menu:'M3 5h18M3 12h18M3 19h18',search:'M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0M16 16l5 5',
@@ -63,13 +67,13 @@ function demo(){
  timeline=[setTimeout(()=>mode('think','Демо · Думаю'),2200),setTimeout(()=>mode('speak','Демо · Отвечаю'),4550),setTimeout(stop,7200)]
 }
 $('#touch').onclick=$('.mic').onclick=$('#mode').onclick=demo;
-const notes=[{text:'Продумать главную страницу Studio'},{text:'Сравнить варианты корпуса робота'},{text:'Составить план домашнего сервера'}],tasks=[{text:'Проверить редактор проекта',done:true},{text:'Выбрать моторы для робота'},{text:'Сохранить резервную копию'}],
+const notes=persistent?[]:[{text:'Продумать главную страницу Studio'},{text:'Сравнить варианты корпуса робота'},{text:'Составить план домашнего сервера'}],tasks=[{text:'Проверить редактор проекта',done:true},{text:'Выбрать моторы для робота'},{text:'Сохранить резервную копию'}],
 letters=[
  {from:'Магазин электроники',title:'Заказ ESP32-S3 собран',body:'Олег, добрый день! Подготовили к выдаче четыре платы ESP32-S3. При получении сверьте маркировку и количество.',summary:'К выдаче готовы 4 платы. При получении стоит проверить количество и маркировку.',task:'Проверить 4 платы ESP32-S3 при получении',draft:'Добрый день! Спасибо за информацию. Уточните, пожалуйста, до какого числа можно забрать заказ?'},
  {from:'AREFEVPRO · GitHub',title:'Изменения в проекте',body:'В тестовой ветке обновили страницу проекта. Для проверки доступны две версии интерфейса — настольная и мобильная.',summary:'Обновление готово к визуальной проверке на двух экранах.',task:'Проверить страницу проекта на компьютере и телефоне',draft:'Спасибо! Посмотрю обе версии и пришлю замечания.'}
 ];
 function counts(){
- $('#count-inbox').textContent=notes.length;const n=letters.filter(l=>!l.read).length;$('#count-mail').textContent=n;$('#count-mail').hidden=!n;$('.actions [data-panel=mail]').classList.toggle('with-dot',!!n)
+ $('#count-inbox').textContent=persistent?(permanentCount===null?'…':permanentCount):notes.length;const n=letters.filter(l=>!l.read).length;$('#count-mail').textContent=n;$('#count-mail').hidden=!n;$('.actions [data-panel=mail]').classList.toggle('with-dot',!!n)
 }
 counts();
 function check(t,parent){
@@ -102,14 +106,63 @@ function magnify(on){
  if(on)zoom.focus({preventScroll:true})
 }
 zoom.onclick=()=>magnify(!document.body.classList.contains('zoom'));
-const upload=$('#upload'),note=$('#note'),attached=$('#attached');
-$('#attach').onclick=()=>upload.click();function clearFile(){upload.value='';attached.replaceChildren();attached.hidden=true}
-upload.onchange=()=>{const f=upload.files[0];if(!f)return clearFile();protectSession();attached.textContent=f.name;attached.hidden=false;el('button','Убрать',attached).onclick=clearFile;attached.lastChild.type='button'};
-note.addEventListener('input',protectSession);
-note.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('#capture').requestSubmit()}};
-$('#capture').onsubmit=e=>{
- e.preventDefault();let file=upload.files[0],text=note.value.trim();if(!file&&!text){note.focus();return toast('Введи заметку или выбери файл')}
- protectSession();notes.unshift({text:text||file.name,file});note.value='';clearFile();counts();toast('Добавлено во «Входящие» до перезагрузки страницы')
+const upload=$('#upload'),note=$('#note'),attached=$('#attached'),capture=$('#capture');
+const submit=capture.querySelector('button[type=submit]');
+let attempt=null,saving=false,saveStatus,attachmentOptions,countRequest=0;
+function report(message){if(!persistent)return;saveStatus.textContent=message;saveStatus.hidden=!message}
+function refreshDraftGuard(){draftDirty=!!(note.value||upload.files.length||attempt);syncGuard()}
+function clearOptions(){if(attachmentOptions){attachmentOptions.replaceChildren();attachmentOptions.hidden=true}}
+function clearFile(){upload.value='';attached.replaceChildren();attached.hidden=true;clearOptions();if(persistent)refreshDraftGuard()}
+$('#attach').onclick=()=>upload.click();
+upload.onchange=()=>{const f=upload.files[0];if(!f)return clearFile();if(persistent)refreshDraftGuard();else protectSession();attached.textContent=f.name;attached.hidden=false;el('button','Убрать',attached).onclick=clearFile;attached.lastChild.type='button';clearOptions()};
+note.addEventListener('input',()=>{if(persistent)refreshDraftGuard();else protectSession()});
+note.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();capture.requestSubmit()}};
+function temporaryNote(){const file=upload.files[0],value=note.value.trim();if(!file&&!value){note.focus();return toast('Введи заметку или выбери файл')}protectSession();notes.unshift({text:value||file.name,file});note.value='';clearFile();counts();toast('Добавлено во «Входящие» до перезагрузки страницы');if(persistent)report('Временная заметка. Исчезнет при обновлении страницы.')}
+async function updatePermanentCount(){
+ const version=++countRequest;
+ try{const result=await api.count();if(version!==countRequest)return;permanentCount=result.total;counts()}
+ catch{if(version!==countRequest)return;permanentCount='—';counts();if(!saving&&!attempt)report('База недоступна. Проверьте локальный сервер, затем повторите.')}
+}
+async function savePermanent(){
+ if(saving)return;
+ if(!attempt){
+  const value=note.value;
+  if(!value.trim()||Array.from(value).length>10000){report('Введите непустой текст длиной до 10 000 символов Unicode.');note.focus();return}
+  attempt={text:value,requestId:crypto.randomUUID()};
+ }
+ const sent=attempt;
+ saving=true;submit.disabled=true;refreshDraftGuard();clearOptions();report(note.value===sent.text?'Сохранение на локальном сервере…':'Повтор предыдущей записи. Новый текст останется в поле.');
+ try{
+  await api.create(sent);
+  if(note.value===sent.text&&!upload.files.length)note.value='';
+  attempt=null;report('Заметка сохранена в базе.');toast('Заметка сохранена');
+  void updatePermanentCount();
+  if(drawer.open&&$('#heading').textContent==='Входящие')panel('inbox');
+ }catch(error){report((error.message||'Не удалось сохранить заметку.')+' Нажмите «Сохранить» для повторной отправки.'+(note.value!==sent.text?' Новый текст останется в поле.':''));}
+ finally{saving=false;submit.disabled=false;refreshDraftGuard()}
+}
+function chooseAttachment(){
+ clearOptions();attachmentOptions.hidden=false;
+ report('Вложения пока временные. Выберите способ сохранения.');
+ const temporary=el('button','Оставить временно',attachmentOptions);temporary.type='button';temporary.onclick=temporaryNote;
+ const plain=el('button','Убрать вложение и сохранить текст',attachmentOptions);plain.type='button';plain.onclick=()=>{
+  if(!note.value.trim()||Array.from(note.value).length>10000){report('Введите текст до 10 000 символов. Вложение сохранено в поле.');return}
+  clearFile();void savePermanent();
+ };
+}
+if(persistent){
+ note.maxLength=20000;
+ saveStatus=el('p','',capture,'note-persistence-status');saveStatus.id='note-persistence-status';saveStatus.setAttribute('role','status');saveStatus.hidden=true;
+ attachmentOptions=el('div','',capture,'note-attachment-options');attachmentOptions.hidden=true;
+ $('footer span').textContent='Локальный режим · Заметки в базе, вложения и задачи временные';
+ void updatePermanentCount();
+}
+capture.onsubmit=e=>{
+ e.preventDefault();if(!persistent)return temporaryNote();if(saving)return;
+ if(upload.files.length&&!attempt){chooseAttachment();return}
+ if(attempt&&upload.files.length)report('Сначала необходимо подтвердить предыдущую запись. Вложение останется в поле.');
+ if(attempt){void savePermanent();return}
+ void savePermanent();
 };
 function dock(){if($('#inner .rack')){$('.system').append($('#inner .rack'));$('.system').style.minHeight=''} }
 drawer.addEventListener('close',dock);
@@ -121,6 +174,51 @@ function block(title,info,fn,parent=inner){
  const n=el(fn?'button':'div','',parent,'block');el('strong',title,n);if(info)el('p',info,n);if(fn)n.onclick=fn;return n
 }
 function showNote(n){open('Заметка');para(n.text);if(n.file)block(n.file.name,Math.ceil(n.file.size/1024)+' КБ · Только в этом сеансе');action('Ко входящим',()=>panel('inbox'))}
+function noteDate(n){return new Date(n.createdAt).toLocaleString('ru-RU')}
+function noteTitle(n){
+ const text=n.text.trim(),chars=Array.from(text);
+ if(chars.length<=100)return text;
+ const prefix=chars.slice(0,100).join('');
+ const wholeWords=/\s/u.test(chars[100])?prefix:prefix.replace(/\S+$/u,'');
+ return (wholeWords.trimEnd()||prefix)+'…'
+}
+async function showPermanent(id){
+ open('Заметка');const box=el('div','',inner);const status=el('p','Загрузка…',box);status.setAttribute('role','status');
+ try{const record=await api.get(id);if(!box.isConnected||!drawer.open)return;box.replaceChildren();el('small',noteDate(record)+' · Сохранено в базе',box);el('p',record.text,box);action('Ко входящим',()=>panel('inbox'))}
+ catch(error){if(!box.isConnected||!drawer.open)return;status.textContent=error.message;const retry=el('button','Повторить',box,'primary');retry.onclick=()=>showPermanent(id)}
+}
+function permanentList(box,{query,signal,hasLocalMatches}={}){
+ const heading=query===undefined?null:el('h3','Сохранённые заметки',box);
+ let cursor=null;const list=el('div','',box),status=el('p','Загрузка…',box),more=el('button','Загрузить ещё',box,'primary');status.setAttribute('role','status');more.hidden=true;
+ const active=()=>box.isConnected&&drawer.open&&!signal?.aborted;
+ async function load(){
+  more.hidden=true;more.disabled=true;status.textContent='Загрузка…';
+  const version=query===undefined?++countRequest:null;
+  try{
+   const result=query===undefined?await api.list(cursor,signal):await api.search(query,cursor,signal);
+   if(!active())return;
+   if(query===undefined&&version===countRequest){permanentCount=result.total;counts()}
+   for(const n of result.items)block(noteTitle(n),noteDate(n)+' · Сохранено в базе',()=>showPermanent(n.id),list);
+   cursor=result.nextCursor;
+   if(query===undefined){
+    status.textContent=result.total?'Сохранено в базе: '+result.total:'Пока нет сохранённых заметок.';
+   }else if(result.total){
+    status.textContent='Найдено заметок: '+result.total;
+   }else{
+    heading.remove();
+    if(hasLocalMatches)box.remove();
+    else status.textContent='Совпадений нет';
+   }
+   more.textContent='Загрузить ещё';more.hidden=!cursor;
+  }catch(error){if(!active())return;status.textContent=error.message;more.textContent='Повторить';more.hidden=false}
+  finally{more.disabled=false}
+ }
+ more.onclick=load;void load();
+}
+function inbox(){
+ if(!persistent){para('Быстрые заметки и черновики. Данные этого макета исчезнут при перезагрузке.');notes.forEach(n=>block(noteTitle(n),n.file?'Вложение · '+n.file.name:'Заметка',()=>showNote(n)));return}
+ head('Сохранённые заметки');permanentList(el('div','',inner));head('Временные заметки и вложения');para('Эти элементы исчезнут при обновлении или закрытии страницы.');notes.forEach(n=>block(noteTitle(n),n.file?'Вложение · '+n.file.name:'Временная заметка',()=>showNote(n)));
+}
 function link(text,href){const a=el('a',text,inner,'primary');a.href=href;return a}
 function project(id){
  const entry=catalog.find(p=>p.id===id),card=cards.get(id);if(!entry||!card)return panel('folder');
@@ -147,9 +245,18 @@ function draft(l){
 }
 function field(name){let n=el('input','',inner);n.type='text';n.placeholder=name;n.setAttribute('aria-label',name);n.maxLength=180;return n}
 function search(){
- let f=field('Найти в Studio'),box=el('div','',inner);
- let items=[...catalog.map(p=>[p.title,'Проект',()=>project(p.id)]),...tasks.map(t=>[t.text,'Задача',()=>panel('tasks')]),...notes.map(n=>[n.text,'Входящие',()=>showNote(n)]),...letters.map(l=>[l.title+' · '+l.from,'Почта',()=>letter(l)])];
- f.oninput=()=>{box.replaceChildren();let v=f.value.trim().toLowerCase();for(let [title,type,fn] of items)if(title.toLowerCase().includes(v))block(title,type,fn,box);if(!box.childElementCount)el('p','Совпадений нет',box)};f.oninput();f.focus()
+ const f=field('Найти в Studio'),box=el('div','',inner);if(persistent)f.maxLength=20000;
+ const items=[...catalog.map(p=>[p.title,'Проект',()=>project(p.id)]),...tasks.map(t=>[t.text,'Задача',()=>panel('tasks')]),...notes.map(n=>[n.text,persistent?'Временные входящие':'Входящие',()=>showNote(n),noteTitle(n)]),...letters.map(l=>[l.title+' · '+l.from,'Почта',()=>letter(l)])];
+ let request;
+ f.oninput=()=>{
+  request?.abort();box.replaceChildren();const raw=f.value.trim(),v=raw.toLowerCase();
+  for(const [text,type,fn,title=text] of items)if(text.toLowerCase().includes(v))block(title,type,fn,box);
+  const hasLocalMatches=box.childElementCount>0;
+  if(persistent&&raw){
+   request=new AbortController();
+   permanentList(el('div','',box),{query:raw,signal:request.signal,hasLocalMatches})
+  }else if(!hasLocalMatches)el('p','Совпадений нет',box);
+ };f.oninput();f.focus()
 }
 let taskInput='';
 function panel(k){
@@ -158,7 +265,7 @@ function panel(k){
  open(menuItems[k]||({search:'Поиск',services:'Подключения',privacy:'Только я',server:'Домашний сервер',settings:'Настройки'})[k]);
  switch(k){
  case 'search':return search();
- case 'inbox':para('Быстрые заметки и черновики. Данные этого макета исчезнут при перезагрузке.');notes.forEach(n=>block(n.text.slice(0,100),n.file?'Вложение · '+n.file.name:'Заметка',()=>showNote(n)));break;
+ case 'inbox':return inbox();
  case 'folder':catalog.forEach(p=>block(p.title,p.summary||p.description,()=>project(p.id)));break;
  case 'mail':para('Два примера писем. Реальная почта не подключена.');letters.forEach(l=>block(l.title,(l.read?'':'●  ')+l.from,()=>letter(l)));block('Подключения','Права помощника',()=>panel('services'));break;
  case 'calendar':para($('#date').textContent+' · Расписание на сегодня');head('Задачи');tasks.forEach(t=>check(t,inner));block('Подключения','Внешний календарь отключён',()=>panel('services'));break;
@@ -168,7 +275,7 @@ function panel(k){
  }
  case 'file':para('Вложения из заметок текущего сеанса. Домашнее хранилище не подключено.');notes.filter(n=>n.file).forEach(n=>block(n.file.name,'Открыть заметку',()=>showNote(n)));action('Добавить вложение',()=>{drawer.close();upload.click()});break;
  case 'spark':para('Демонстрация помощника. Ответы подготовлены заранее.');block('Показать анимацию','Слушаю → Думаю → Отвечаю',()=>{drawer.close();window.scrollTo(0,0);stop();demo()});block('Разобрать письмо','Создать задачу или подготовить ответ',()=>letter(letters[0]));block('Что на сегодня?',tasks.filter(t=>!t.done).map(t=>t.text).join(' · ')||'Все задачи выполнены',()=>panel('tasks'));block('Источники данных','Условия доступа',()=>panel('services'));break;
- case 'book':para('Записи журнала хранятся отдельно в браузере. Здесь показан только пример.');link('Открыть журнал',navigation.author('#journal'));link('Новая запись',navigation.author('#journal','journal'));link('Посмотреть на сайте',navigation.site('#journal'));head('Демонстрационная заметка');block('Как начиналась Studio','Сегодня выбрал третий вариант главного экрана. Хочу, чтобы рядом с приветствием был виден мой ИИ-помощник.');block('Перейти во входящие','Заметки текущего сеанса',()=>panel('inbox'));break;
+ case 'book':para('Записи журнала хранятся отдельно в браузере. Здесь показан только пример.');link('Открыть журнал',navigation.author('#journal'));link('Новая запись',navigation.author('#journal','journal'));link('Посмотреть на сайте',navigation.site('#journal'));head('Демонстрационная заметка');block('Как начиналась Studio','Сегодня выбрал третий вариант главного экрана. Хочу, чтобы рядом с приветствием был виден мой ИИ-помощник.');block('Перейти во входящие',persistent?'Сохранённые и временные заметки':'Заметки текущего сеанса',()=>panel('inbox'));break;
  case 'stack':para('Пример страницы базы знаний');block('ESP32-S3','Здесь можно собрать распиновку, схемы подключения и заметки о первых экспериментах.');block('Связанный проект','Балансирующий робот',()=>project('balancing-robot'));break;
  case 'server':{
   const c=el('div','',inner,'detail-server');
@@ -177,7 +284,7 @@ function panel(k){
  }
  case 'settings':block('Подключения','Почта, календарь, GitHub и хранилище',()=>panel('services'));block('Приватность','Как работает прототип',()=>panel('privacy'));block('Анимация',scene.paused()?'Включить':'Поставить на паузу',()=>{motion(!scene.paused());panel('settings')});break;
  case 'services':para('Активных подключений нет. Так могут выглядеть первые разрешения для ИИ.');block('Почта','Чтение выбранных писем и подготовка ответов в Studio. Отправляешь ты. Открыть пример →',()=>panel('mail'));block('Календарь','Просмотр расписания. Изменения после подтверждения.',()=>panel('calendar'));block('GitHub','Обзор изменений в выбранных репозиториях без записи.');block('Домашнее хранилище','Поиск только в разрешённых папках.');block('Личная память','По умолчанию закрыта. Доступ к заметкам по выбору владельца.');break;
- case 'privacy':para('Этот прототип работает в открытой вкладке. Здесь нет авторизации. Не вводи конфиденциальные данные.');block('Только в памяти страницы','Заметки, задачи и ссылки на файлы исчезнут при перезагрузке или закрытии.');block('Сервисы отключены','Микрофон, почта, сервер и ИИ имитируются. Данные никуда не отправляются.');break
+ case 'privacy':if(persistent){para('Локальные заметки хранятся в PostgreSQL на этом компьютере. Авторизации пока нет; доступ только через локальную Studio.');block('В памяти страницы','Задачи, черновики ответов и вложения временные. Они исчезнут при обновлении или закрытии.');block('Сервисы отключены','Микрофон, реальная почта и ИИ не подключены. Публичный сайт не получает личные заметки.');break}para('Этот прототип работает в открытой вкладке. Здесь нет авторизации. Не вводи конфиденциальные данные.');block('Только в памяти страницы','Заметки, задачи и ссылки на файлы исчезнут при перезагрузке или закрытии.');block('Сервисы отключены','Микрофон, почта, сервер и ИИ имитируются. Данные никуда не отправляются.');break
  }
 }
 all('[data-panel]').forEach(b=>b.onclick=()=>panel(b.dataset.panel));for(const [id,card] of cards)card.onclick=()=>project(id);

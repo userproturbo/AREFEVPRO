@@ -1,0 +1,32 @@
+{
+  "name": "arefevpro-local-api",
+  "version": "0.3.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.11 <25"
+  },
+  "scripts": {
+    "build": "prisma generate && tsc -p tsconfig.json",
+    "migrate": "prisma migrate deploy",
+    "start": "node dist/main.js"
+  },
+  "dependencies": {
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "fastify": "5.12.10"
+  },
+  "devDependencies": {
+    "@types/node": "24.10.0",
+    "prisma": "7.10.1",
+    "typescript": "5.9.3"
+  },
+  "overrides": {
+    "prisma": {
+      "mysql2": "3.25.0"
+    },
+    "@prisma/config": {
+      "effect": "3.22.6"
+    }
+  }
+}

@@ -52,7 +52,11 @@ function createDevServer(root, { journalEditor = false, local = null } = {}) {
     const route = request.url.split('?')[0];
     response.setHeader('Cache-Control', 'no-store');
     try {
-      if (route === '/' || route === '/index.html') {
+      if (local?.apiProxy && local.config && request.headers.host !== new URL(journalEditor ? local.config.author : local.config.site).host) {
+        response.writeHead(403).end();
+      } else if (route.startsWith('/api/v1/') && journalEditor && local?.apiProxy && local.config) {
+        require('./local-api-proxy.cjs').proxyLocalApi(request, response, local.config, local.apiProxy);
+      } else if (route === '/' || route === '/index.html') {
         response.setHeader('Content-Type', 'text/html; charset=utf-8');
         response.end(localHTML());
       } else if (route === '/__project-reader' && journalEditor && request.method === 'GET') {
@@ -61,11 +65,11 @@ function createDevServer(root, { journalEditor = false, local = null } = {}) {
       } else if (local?.config && journalEditor && request.method === 'GET' && (route === '/studio/' || route === '/studio')) {
         const {buildStudio}=require('./studio-build.cjs');
         response.setHeader('Content-Type','text/html; charset=utf-8');
-        response.end(buildStudio(root,{config:local.config,write:false}));
+        response.end(buildStudio(root,{config:local.apiProxy?{...local.config,notesMode:'database'}:local.config,write:false}));
       } else if (local?.config && journalEditor && request.method === 'GET' && route === '/__studio-health') {
         response.setHeader('Access-Control-Allow-Origin',local.config.site);
         const {buildStudio}=require('./studio-build.cjs');
-        buildStudio(root,{config:local.config,write:false});
+        buildStudio(root,{config:local.apiProxy?{...local.config,notesMode:'database'}:local.config,write:false});
         response.writeHead(204).end();
       } else if (route === '/__updates') {
         response.setHeader('Content-Type', 'text/event-stream');
