@@ -1,0 +1,185 @@
+openapi: 3.1.0
+info:
+  title: AREFEVPRO Studio Local Notes API
+  version: 1.0.0
+  description: Private local workspace, one owner selected by the server. No publication or AI permissions are exposed.
+servers:
+  - url: /api/v1
+security:
+  - StudioRequest: []
+paths:
+  /health:
+    get:
+      summary: API process available
+      responses:
+        '200':
+          description: Available
+          content:
+            application/json:
+              schema: { type: object, required: [status], properties: { status: { const: ok } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /ready:
+    get:
+      summary: Database reachable and current migration applied
+      responses:
+        '200':
+          description: Ready
+          content:
+            application/json:
+              schema: { type: object, required: [status], properties: { status: { const: ready } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /notes:
+    get:
+      summary: Newest first; stable cursor (createdAt, UUID)
+      parameters:
+        - { $ref: '#/components/parameters/Limit' }
+        - { $ref: '#/components/parameters/Cursor' }
+      responses:
+        '200': { $ref: '#/components/responses/Page' }
+        '400': { $ref: '#/components/responses/Invalid' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+    post:
+      summary: Create a private note or replay the same save intention
+      description: Text retains whitespace and line breaks. One requestId per intention. An identical replay returns the original record; different text with the same key returns 409. Maximum JSON body is 128 KiB.
+      parameters:
+        - { $ref: '#/components/parameters/AuthorOrigin' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [text, requestId]
+              properties:
+                text: { $ref: '#/components/schemas/Text' }
+                requestId: { type: string, format: uuid }
+      responses:
+        '201': { $ref: '#/components/responses/Note' }
+        '200': { $ref: '#/components/responses/Note' }
+        '400': { $ref: '#/components/responses/Invalid' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '413': { $ref: '#/components/responses/TooLarge' }
+        '415': { $ref: '#/components/responses/MediaType' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /notes/{id}:
+    get:
+      summary: Read one note for the server-selected owner
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { $ref: '#/components/responses/Note' }
+        '400': { $ref: '#/components/responses/Invalid' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /notes/search:
+    post:
+      summary: Case-insensitive literal substring search across all private notes
+      parameters:
+        - { $ref: '#/components/parameters/AuthorOrigin' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [query]
+              properties:
+                query: { $ref: '#/components/schemas/Text' }
+                limit: { type: integer, minimum: 1, maximum: 100, default: 30 }
+                cursor: { type: string, maxLength: 200 }
+      responses:
+        '200': { $ref: '#/components/responses/Page' }
+        '400': { $ref: '#/components/responses/Invalid' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '413': { $ref: '#/components/responses/TooLarge' }
+        '415': { $ref: '#/components/responses/MediaType' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+components:
+  securitySchemes:
+    StudioRequest:
+      type: apiKey
+      in: header
+      name: X-AREFEVPRO-Request
+      description: Fixed value studio. A local cross-site request guard, not authentication. Browser requests use relative URLs and the author origin; no CORS.
+  parameters:
+    AuthorOrigin:
+      name: Origin
+      in: header
+      required: true
+      schema: { type: string, example: 'http://127.0.0.1:3005' }
+      description: Must exactly match the running author server. Browsers supply this automatically.
+    Limit: { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 30 } }
+    Cursor: { name: cursor, in: query, schema: { type: string, maxLength: 200 } }
+  schemas:
+    Text:
+      type: string
+      minLength: 1
+      maxLength: 10000
+      description: Unicode code points; whitespace-only and invalid Unicode/NUL rejected.
+    Note:
+      type: object
+      additionalProperties: false
+      required: [id, text, createdAt, updatedAt, revision]
+      properties:
+        id: { type: string, format: uuid }
+        text: { $ref: '#/components/schemas/Text' }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        revision: { type: integer, minimum: 1 }
+    NotePage:
+      type: object
+      required: [items, nextCursor, total]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Note' } }
+        nextCursor: { type: [string, 'null'] }
+        total: { type: integer, minimum: 0 }
+    ApiError:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string, enum: [INVALID_REQUEST, FORBIDDEN, NOT_FOUND, REPEAT_CONFLICT, BODY_TOO_LARGE, UNSUPPORTED_MEDIA_TYPE, DATABASE_UNAVAILABLE, SCHEMA_UNAVAILABLE, API_UNAVAILABLE, METHOD_NOT_ALLOWED] }
+            message: { type: string }
+  responses:
+    Note:
+      description: Note committed in PostgreSQL (or identical replay)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Note' }
+    Page:
+      description: Page of owner notes
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/NotePage' }
+    Invalid: &errorResponse
+      description: Invalid request
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+    Forbidden:
+      <<: *errorResponse
+      description: Host, origin or required request header rejected
+    Conflict:
+      <<: *errorResponse
+      description: Repeat key already belongs to different text
+    NotFound:
+      <<: *errorResponse
+      description: Note or route not found
+    Unavailable:
+      <<: *errorResponse
+      description: Local API/database/schema unavailable
+    TooLarge:
+      <<: *errorResponse
+      description: JSON body too large
+    MediaType:
+      <<: *errorResponse
+      description: application/json required

@@ -1,0 +1,42 @@
+services:
+  db:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: arefevpro
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?configure local secrets first}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?configure local secrets first}
+      MIGRATION_DB_PASSWORD: ${MIGRATION_DB_PASSWORD:?configure local secrets first}
+      POSTGRES_INITDB_ARGS: --encoding=UTF8 --locale=C.UTF-8
+    ports:
+      - "127.0.0.1:${AREFEVPRO_DB_PORT:-5438}:5432"
+    volumes:
+      - notes-data:/var/lib/postgresql/data
+      - ./server/postgres/init.sh:/docker-entrypoint-initdb.d/10-roles.sh:ro
+    mem_limit: 384m
+    shm_size: 64mb
+    command:
+      - postgres
+      - -c
+      - shared_buffers=64MB
+      - -c
+      - max_connections=20
+      - -c
+      - work_mem=4MB
+      - -c
+      - log_statement=none
+      - -c
+      - log_min_error_statement=panic
+      - -c
+      - log_parameter_max_length=0
+      - -c
+      - log_parameter_max_length_on_error=0
+      - -c
+      - log_error_verbosity=terse
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "arefevpro"]
+      interval: 2s
+      timeout: 2s
+      retries: 20
+volumes:
+  notes-data:

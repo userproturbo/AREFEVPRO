@@ -209,3 +209,9 @@ body.pause *{animation-play-state:paused!important;transition:none!important}
 #studio-arrival{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media(max-width:365px){.entry-actions{gap:9px}.brand{min-width:0}}
+
+.note-persistence-status{font-size:.76em;line-height:1.35;color:#a6c5f8;margin:.6em 0 0;overflow-wrap:anywhere}
+.note-attachment-options{display:flex;flex-wrap:wrap;gap:6px;margin:.6em 0 0}
+.note-attachment-options button{font-size:.76em;min-height:32px;padding:5px 8px;border:1px solid #4068ad;border-radius:6px;color:#c7dcff;background:#0a1c3c}
+.note-attachment-options[hidden],.note-persistence-status[hidden]{display:none}
+#capture button:disabled{opacity:.6;cursor:wait}
