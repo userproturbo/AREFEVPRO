@@ -123,32 +123,59 @@ async function updatePermanentCount(){
  try{const result=await api.count();if(version!==countRequest)return;permanentCount=result.total;counts()}
  catch{if(version!==countRequest)return;permanentCount='—';counts();if(!saving&&!attempt)report('База недоступна. Проверьте локальный сервер, затем повторите.')}
 }
-async function savePermanent(){
+async function savePermanent(sent){
  if(saving)return;
- if(!attempt){
-  const value=note.value;
-  if(!value.trim()||Array.from(value).length>10000){report('Введите непустой текст длиной до 10 000 символов Unicode.');note.focus();return}
-  attempt={text:value,requestId:crypto.randomUUID()};
- }
- const sent=attempt;
+ attempt=sent;
  saving=true;submit.disabled=true;refreshDraftGuard();clearOptions();report(note.value===sent.text?'Сохранение на локальном сервере…':'Повтор предыдущей записи. Новый текст останется в поле.');
  try{
   await api.create(sent);
-  if(note.value===sent.text&&!upload.files.length)note.value='';
-  attempt=null;report('Заметка сохранена в базе.');toast('Заметка сохранена');
+  const sameText=note.value===sent.text;
+  if(sameText&&!upload.files.length)note.value='';
+  attempt=null;
+  report(sameText?'Заметка сохранена в базе.':'Предыдущая версия сохранена в базе. Текущий текст остался в поле и ещё не сохранён.');
+  toast(sameText?'Заметка сохранена':'Предыдущая версия сохранена');
   void updatePermanentCount();
   if(drawer.open&&$('#heading').textContent==='Входящие')panel('inbox');
- }catch(error){report((error.message||'Не удалось сохранить заметку.')+' Нажмите «Сохранить» для повторной отправки.'+(note.value!==sent.text?' Новый текст останется в поле.':''));}
+ }catch(error){
+  // A refusal of a retry does not establish the outcome of an earlier request.
+  attempt={...sent,uncertain:sent.uncertain||!error.rejected};
+  const hint=note.value!==sent.text&&attempt.uncertain
+   ?' Результат предыдущей отправки неизвестен. Нажмите «Сохранить», чтобы выбрать действие.'
+   :' Нажмите «Сохранить» для повторной отправки.';
+  report(error.message+hint);
+ }
  finally{saving=false;submit.disabled=false;refreshDraftGuard()}
+}
+function saveCurrentText(removeAttachment=false){
+ const text=note.value;
+ if(!text.trim()||Array.from(text).length>10000){
+  report('Введите непустой текст длиной до 10 000 символов Unicode.');note.focus();return
+ }
+ if(removeAttachment)clearFile();
+ const sent=attempt?.text===text?attempt:{text,requestId:crypto.randomUUID(),uncertain:false};
+ void savePermanent(sent)
+}
+function saveOption(label,run){
+ const button=el('button',label,attachmentOptions);button.type='button';button.onclick=run;
 }
 function chooseAttachment(){
  clearOptions();attachmentOptions.hidden=false;
  report('Вложения пока временные. Выберите способ сохранения.');
- const temporary=el('button','Оставить временно',attachmentOptions);temporary.type='button';temporary.onclick=temporaryNote;
- const plain=el('button','Убрать вложение и сохранить текст',attachmentOptions);plain.type='button';plain.onclick=()=>{
-  if(!note.value.trim()||Array.from(note.value).length>10000){report('Введите текст до 10 000 символов. Вложение сохранено в поле.');return}
-  clearFile();void savePermanent();
- };
+ saveOption('Оставить временно',temporaryNote);
+ saveOption('Убрать вложение и сохранить текст',()=>saveCurrentText(true));
+}
+function saveNewVersion(){
+ if(upload.files.length)chooseAttachment();
+ else saveCurrentText();
+}
+function chooseRetry(sent){
+ clearOptions();attachmentOptions.hidden=false;
+ report('Предыдущая версия могла уже сохраниться. Можно повторить её отправку или сохранить текущий текст как отдельную заметку.');
+ saveOption('Повторить отправку предыдущей версии',()=>void savePermanent(sent));
+ saveOption('Сохранить текущий текст отдельной заметкой',()=>{
+  if(note.value===sent.text)void savePermanent(sent);
+  else saveNewVersion();
+ });
 }
 if(persistent){
  note.maxLength=20000;
@@ -159,10 +186,9 @@ if(persistent){
 }
 capture.onsubmit=e=>{
  e.preventDefault();if(!persistent)return temporaryNote();if(saving)return;
- if(upload.files.length&&!attempt){chooseAttachment();return}
- if(attempt&&upload.files.length)report('Сначала необходимо подтвердить предыдущую запись. Вложение останется в поле.');
- if(attempt){void savePermanent();return}
- void savePermanent();
+ if(attempt?.text===note.value){void savePermanent(attempt);return}
+ if(attempt?.uncertain){chooseRetry(attempt);return}
+ saveNewVersion();
 };
 function dock(){if($('#inner .rack')){$('.system').append($('#inner .rack'));$('.system').style.minHeight=''} }
 drawer.addEventListener('close',dock);

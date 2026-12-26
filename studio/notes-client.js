@@ -14,7 +14,12 @@ function createNotesClient() {
     }
     let result;
     try { result = await response.json(); } catch { throw Error('Сервер не подтвердил операцию. Повторите запрос.'); }
-    if (!response.ok) throw Error(result?.error?.message || 'Локальная база недоступна. Повторите запрос.');
+    if (!response.ok) {
+      const error = Error(result?.error?.message || 'Локальная база недоступна. Повторите запрос.');
+      // These responses from the local API reject this request before a write.
+      error.rejected = [400, 403, 404, 405, 409, 413, 415].includes(response.status);
+      throw error;
+    }
     return result;
   }
   return {
@@ -22,6 +27,12 @@ function createNotesClient() {
     count() { return request('notes?limit=1'); },
     search(query, cursor, signal) { return request('notes/search', { method: 'POST', body: { query, ...(cursor ? { cursor } : {}) }, signal }); },
     get(id, signal) { return request('notes/' + encodeURIComponent(id), { signal }); },
-    create(attempt) { return request('notes', { method: 'POST', body: attempt }); },
+    async create({ text, requestId }) {
+      const result = await request('notes', { method: 'POST', body: { text, requestId } });
+      if (typeof result?.id !== 'string' || result.text !== text) {
+        throw Error('Сервер не подтвердил сохранение отправленного текста.');
+      }
+      return result;
+    },
   };
 }
