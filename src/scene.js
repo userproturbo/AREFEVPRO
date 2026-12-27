@@ -6,31 +6,7 @@ const motion=matchMedia('(prefers-reduced-motion: reduce)'),portrait=matchMedia(
 let w,h,s,ox,oy,pix,l,r,bottom,mobile,ready=false,paused=false,tab=0,raf=0,prev=0,t=0,age=0,dt=0,focusAt=0,hover=0,px=-500,py=-500,tx=-500,ty=-500,quality=1,fadeBottom=false,portraitDirty=false,meterRaf=0,detailId=null,journal=null;
 const {sin,cos,exp,pow,abs,min,max,sqrt,PI,floor}=Math,TAU=PI*2,clamp=x=>min(1,max(0,x)),lerp=(a,b,f)=>a+(b-a)*f;
 function smooth(a,b,n){let u=clamp((n-a)/(b-a));return u*u*(3-2*u)}
-const brand=$('.brand'),titleSvg=$('#portrait-title svg');
-// Expand only the three square clusters so each pixel has its own CSS clock.
-function expandPixels(id){
-for(const [group,instance] of $$(`use[href="#${id}"]`).entries()){
- const cluster=$('#'+id).cloneNode(true);
- cluster.removeAttribute('id');
- cluster.setAttribute('class','pixels');
- cluster.setAttribute('transform',instance.getAttribute('transform'));
- for(const [i,pixel] of Array.from(cluster.children).entries()){
-  const n=group*15+i, x=Number(pixel.getAttribute('x')), y=Number(pixel.getAttribute('y'));
-  const distance=(x-y+85)/200;
-  const offset=group===1?1-distance:distance;
-  const vars={
-   enter: .5+group*.085+Math.floor(offset*5)*.09,
-   twinkle: 2.1+(n*31%47)*.048,
-   phase: 1.15+(n*17%53)*.031,
-   pulse: 2.05+group*.52+offset*.72,
-  };
-  for(const [key,value] of Object.entries(vars))pixel.style.setProperty('--'+key,value.toFixed(3)+'s');
-  if(n%7===2)pixel.style.setProperty('--peak','#a78bff');
- }
- instance.replaceWith(cluster);
-}
-}
-expandPixels('sq');expandPixels('projects-sq');
+const brand=$('.brand');
 let seed=118;
 function rnd(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
 const range=(a,b)=>a+rnd()*(b-a);
@@ -132,9 +108,9 @@ const nowMotion=()=>!tab&&!paused&&!motion.matches&&!document.hidden;
 function replay(){
  if(!ready)return;
  age=motion.matches?6:0;prev=0;
- head.classList.remove('show');brand.classList.remove('show');
+ brand.classList.remove('show');
  void brand.offsetWidth;
- head.classList.add('show');brand.classList.add('show');
+ brand.classList.add('show');
  if(!tab)draw(0);else portraitDirty=true;wake()
 }
 function wake(){if(ready&&!raf&&nowMotion())raf=requestAnimationFrame(loop)}
@@ -214,6 +190,89 @@ function particles(){
   if(flash>.86&&i%9===1)bloom(x,y,10+energy*16,opacity*.69,ice)
  }
 }
+// Original Canvas implementation for AREFEVPRO.
+// Motion reference: Luke H. M. Wood, Fusion Glitch, https://codepen.io/lukehmwood/pen/eYZxWXQ
+function makeFusion(){
+ const film=layer(1,1),pen=film.getContext('2d');
+ const paths=design(),solid=[];
+ let last=-1,width,height,density,centerX,centerY,scale,ratio;
+ // Build connected lattice walks with their own random stream. Every bend is a
+ // multiple of 45 degrees. Editing one step displaces all subsequent vertices.
+ function design(){
+  let seed=976501;
+  const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+  const routes=[];
+  for(const [count,unit,color,strength] of [
+   [11,1.3,'#65b4ff',.52],[5,2.5,'#14dff3',.31],[5,5,'#509df6',.225],
+   [4,10,'#ed4fb5',.16],[5,20,'#7798be',.15],[3,40,'#6acbdf',.14],
+   [3,80,'#788fe1',.14],[2,40,'#fa19ef',.34],[2,20,'#158bff',.36],[2,60,'#ff912a',.32]
+  ]){
+   for(let j=0;j<count;j++){
+    const length=540+floor(rand()*845),steps=new Uint8Array(length);
+    for(let i=0;i<length;i++)steps[i]=floor(rand()*8);
+    const sparks=strength>.3&&unit>=20;
+    const edits=[];
+    for(let m=0;m<36;m++)edits.push([floor(rand()*length),floor(rand()*8)]);
+    routes.push({steps,edits,unit,color,strength,sparks,offset:rand(),order:j,tempo:.77+rand()*.45});
+   }
+  }
+  return routes
+ }
+ const compass=[1,0,1,1,0,1,-1,1,-1,0,-1,-1,0,-1,1,-1];
+ function trace(path,frame){
+  const {color,strength,steps,unit,sparks,offset,tempo,edits}=path;
+  const d=unit*scale,n=steps.length;
+  const shift=floor(frame*tempo/87+offset);
+  let x=0,y=0;
+  pen.strokeStyle=color;pen.globalAlpha=strength;
+  pen.lineWidth=sparks?min(2.2,max(1.25,2*scale)):.29;
+  if(sparks){
+   const period=(path.order?unit**3*1.16:unit*225)*scale;
+   pen.setLineDash([unit**1.5*scale,period]);
+   // Run one pulse in each colour through the central field, another along the outer edges.
+   const phase=path.order?offset*period:unit*scale*(unit===20?146:unit===40?91:72);
+   pen.lineDashOffset=frame*20*scale-phase;
+  }else pen.setLineDash(solid);
+  const distance=(frame*tempo*8.55/unit)%(2*n);
+  const start=sparks?0:max(0,floor(distance-n)),end=sparks?n:min(n,Math.ceil(distance));
+  pen.beginPath();
+  const next=edits[shift%edits.length],prev=edits[(shift+edits.length-1)%edits.length];
+  for(let i=0;i<end;i++){
+   const k=2*(i===next[0]?next[1]:i===prev[0]?prev[1]:steps[i]);
+   if(i===start)pen.moveTo(x,y);
+   x+=compass[k]*d;y+=compass[k+1]*d;
+   if(i>=start)pen.lineTo(x,y);
+  }
+  pen.stroke()
+ }
+ return function render(){
+  const span=mobile?w:min(w*.64,ox+887*s);
+  const cx=mobile?w/2:span*.496,cy=mobile?max(36,min(h*.175,(oy+110*s)*.51)):h*.414;
+  const frame=floor(age*20+.0001);
+  if(w!==width||h!==height||pix!==density||cx!==centerX||cy!==centerY||frame<last){
+   width=w;height=h;density=pix;centerX=cx;centerY=cy;
+   ratio=min(pix,1.45,sqrt(2350000/(w*h)));
+   film.width=Math.round(w*ratio);film.height=Math.round(h*ratio);
+   scale=min(1.3,max(.48,min(span/870,h/735)**.74));
+   last=-1
+  }
+  if(frame!==last){
+   pen.lineJoin=pen.lineCap='round';
+   for(let n=last<0?max(0,frame-4):max(last+1,frame-3);n<=frame;n++){
+    pen.setTransform(1,0,0,1,0,0);pen.globalCompositeOperation='destination-out';
+    pen.globalAlpha=.30;pen.fillStyle='#000';pen.fillRect(0,0,film.width,film.height);
+    pen.globalCompositeOperation='source-over';pen.setTransform(ratio,0,0,ratio,cx*ratio,cy*ratio);
+    for(const path of paths)trace(path,n+78)
+   }
+   last=frame
+  }
+  ctx.save();ctx.setTransform(pix,0,0,pix,0,0);
+  ctx.globalCompositeOperation='source-over';ctx.globalAlpha=smooth(0,.68,age);
+  ctx.drawImage(film,0,0,w,h);
+  ctx.restore()
+ }
+}
+const fusionScene=makeFusion();
 function digits(){
  ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#a5d6ff';
  let gain=smooth(.5,2.8,age);
@@ -349,7 +408,7 @@ function draw(delta){
  ctx.setTransform(pix*s,0,0,pix*s,pix*ox,pix*oy);
  ctx.globalCompositeOperation='lighter';
  bloom(737,611,1750,.091,blue,.92);
- dust();
+ dust();fusionScene();
  ctx.globalCompositeOperation='source-over';portraitLight();
  for(let id=0;id<hair.length;id++)ribbon(id);
  ribbon(-1);
@@ -402,8 +461,6 @@ function go(to,run=false,id=null,updateHistory=true,photo=0){
  const projectsScreen=to===1;
  page.hidden=to!==3;head.hidden=!!to;
  canvas.style.visibility=projectsScreen||to===2?'hidden':'';
- document.body.classList.toggle('section-open',!!to);
- if(to||document.hidden)titleSvg.pauseAnimations();else if(!paused&&!motion.matches)titleSvg.unpauseAnimations();
  about.hidden=to!==3;
  $$('nav button').forEach((a,i)=>{if(i===to)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
  if(!projectsScreen)projects.hide();
@@ -449,7 +506,6 @@ function pause(on){
  paused=on;prev=0;
  document.body.classList.toggle('paused',on);
  projects.setPaused(on);journal.setPaused(on);
- if(on||tab)titleSvg.pauseAnimations();else titleSvg.unpauseAnimations();
  if(!on){wake();wakeMeter()}
 }
 function restart(){
@@ -477,7 +533,6 @@ document.addEventListener('keydown',e=>{
 document.addEventListener('visibilitychange',()=>{
  prev=0;
  document.body.classList.toggle('background-tab',document.hidden);
- if(document.hidden||tab||paused||motion.matches)titleSvg.pauseAnimations();else titleSvg.unpauseAnimations();
  wake();wakeMeter();
 });
 motion.addEventListener('change',()=>{replay();wakeMeter()});

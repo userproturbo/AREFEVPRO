@@ -6,7 +6,7 @@ test.beforeEach(async({context})=>context.setOffline(true));
 
 test('V1: вход с главной, три пары экранов, увеличение, меню и возврат в каталог',async({page})=>{
  await page.emulateMedia({reducedMotion:'reduce'});await page.goto(index);
- await expect(page.locator('#portrait-title')).toBeVisible();await expect(page.locator('#ap')).toBeHidden();
+ await expect(page.locator('#portrait-canvas')).toBeVisible();await expect(page.locator('#ap')).toBeHidden();
  await page.goto(index+'#projects');await page.getByRole('button',{name:'PROкод'}).click();
  await page.getByRole('button',{name:'Поиск',exact:true}).click();await page.locator('#project-search').fill('arefevpro');
  const card=page.getByRole('link',{name:'AREFEVPRO',exact:true});await card.scrollIntoViewIfNeeded();const state=await page.locator('#projects').evaluate(el=>({root:el.scrollTop,list:el.querySelector('#project-grid').scrollTop}));

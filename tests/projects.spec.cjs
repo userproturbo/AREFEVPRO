@@ -52,7 +52,7 @@ test('каталог: комбинированные фильтры, поиск,
  await expect(page.locator('body')).not.toHaveClass(/paused/);
  await page.getByRole('button',{name:'Очистить поиск'}).click();await expect(cards(page)).toHaveCount(4);
  await page.keyboard.press('Escape');await expect(search).toBeHidden();
- await page.keyboard.press('Escape');await expect(page.locator('#portrait-title')).toBeVisible();
+ await page.keyboard.press('Escape');await expect(page.locator('#portrait-canvas')).toBeVisible();
 });
 
 test('повторное нажатие на поиск очищает запрос и сохраняет категорию',async({page})=>{
@@ -153,7 +153,7 @@ test('контролируемый кадр руки, P, R и логотип',as
  await page.keyboard.press('r');expect(await pixels(page,'#hand-canvas')).toBe(frame);
  await page.keyboard.press('p');await page.clock.fastForward(40);expect(await pixels(page,'#hand-canvas')).toBe(frame);
  await page.clock.fastForward(80);expect(await pixels(page,'#hand-canvas')).not.toBe(frame);
- await page.keyboard.press('p');await page.locator('.brand').click();await expect(page.locator('#portrait-title')).toBeVisible();
+ await page.keyboard.press('p');await page.locator('.brand').click();await expect(page.locator('#portrait-canvas')).toBeVisible();
  await expect(page.locator('body')).not.toHaveClass(/paused/);
 });
 

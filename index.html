@@ -29,7 +29,6 @@ nav button[aria-current]:after{transform:scaleX(1)}
 #menu{display:none}
 main{position:relative;flex:1;isolation:isolate;overflow:hidden}
 #portrait-canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation}
-#portrait-title{position:absolute;width:min(45.46%, 100vh);left:1.55%;top:41.5%;transform:translateY(-50%);margin:0;outline:none;pointer-events:none;user-select:none;filter:drop-shadow(0 1px 14px #00041566)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .pro,.crossbar{transition:filter .38s ease}
 @media(hover:hover){
@@ -56,31 +55,7 @@ main{position:relative;flex:1;isolation:isolate;overflow:hidden}
 }
 @keyframes sky{to{stop-color:var(--tone,#65bdff)}}
 @keyframes reveal{from{opacity:1}to{opacity:0}}
-.show .pixels rect{
- transform-box:fill-box;transform-origin:center;
- animation:assemble .52s var(--enter) backwards,
-           shimmer var(--twinkle) var(--phase) ease-in-out infinite,
-           current 7s var(--pulse) ease-in-out infinite;
-}
-@keyframes assemble{
- from{opacity:0;transform:translate(-4px,4px) scale(.8)}
- to{opacity:1;transform:none}
-}
-@keyframes shimmer{0%,100%{opacity:1}46%{opacity:.46}72%{opacity:.86}}
-@keyframes current{
- 0%,16%,100%{fill:#144aff;transform:none}
- 2%{fill:#0c2dba}
- 5%{fill:#2455ff}
- 8%{fill:var(--peak,#65bdff);transform:translateY(-3px) scale(1.24)}
- 12%{fill:#3263ff}
-}
-.flight{animation:trace 5s infinite}
-.flight:last-child{animation-delay:-2.5s}
-@keyframes trace{0%,48%,100%{opacity:0}6%,39%{opacity:1}}
 @keyframes appear{from{opacity:0;filter:blur(8px);translate:-11px 0}to{opacity:1;filter:blur(0);translate:0 0}}
-.show .word,.show .circuit{animation:appear 1.05s .55s both}
-.show .word.two{animation-delay:.72s}
-.show .circuit{animation-delay:.2s}
 #page{position:absolute;inset:0;overflow:auto;background:linear-gradient(95deg,#010717 0%,#02091bfa 38%,#010615ad 69%,#02071637);padding:clamp(34px,7vh,110px) 6.6vw 10vh;animation:appear .38s both;scrollbar-color:#2159b6 transparent}
 #page article{width:min(640px,48vw);position:relative}
 #page article h2{outline:none;padding-right:42px;margin:0 0 .6em;font-size:clamp(40px,4.6vw,80px);letter-spacing:-.04em;font-weight:600}
@@ -98,7 +73,6 @@ details p{margin-top:0}
 #msg{position:absolute;bottom:2vh;left:5vw;background:#091533;padding:14px;border:1px solid #264daf}
 [hidden]{display:none!important}
 @media(max-aspect-ratio: 11/10){
- #portrait-title{width:min(84%,70vh);left:50%;top:4%;transform:translateX(-50%)}
  #page{background:#010717ee}
  #page article{width:100%;max-width:650px;margin:auto}
 }
@@ -118,14 +92,9 @@ details p{margin-top:0}
  #sound{width:auto;min-width:36px;justify-content:center}
 }
 @media(max-width:590px){#sound span{display:none}}
-@media(min-aspect-ratio: 11/10) and (max-aspect-ratio: 3/2){#portrait-title{width:43%}}
-@media(max-height:500px) and (orientation:landscape){:root{--bar:46px}nav button{height:40px}#portrait-title{width:42%;top:44%}nav{max-height:calc(100dvh - var(--bar));overflow:auto}nav button{flex:none}}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.flight{display:none}}
-.paused .brand *,.paused #portrait-title *{animation-play-state:paused!important}
-/* Keep the paused title's animation timelines alive behind a section. */
-#portrait-title[hidden]{display:block!important;visibility:hidden}
-
-.section-open #portrait-title *,.background-tab .brand *,.background-tab #portrait-title *,.background-tab #projects-title *{animation-play-state:paused!important}
+@media(max-height:500px) and (orientation:landscape){:root{--bar:46px}nav button{height:40px}nav{max-height:calc(100dvh - var(--bar));overflow:auto}nav button{flex:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.paused .brand *,.background-tab .brand *{animation-play-state:paused!important}
 .split-list-screen{position:absolute;inset:0;overflow:hidden;background:#010614;overscroll-behavior:contain;color:#eff6ff;--section-gap:14px;--section-row:150px;--section-left:38vw;--section-image:130px;--section-pad:12px;--section-rad:14px;--section-title:18px;--section-detail:14px;--section-meta:12px;--section-filter:16px;--section-x:4.15vw;--section-top:20px;--section-tools:48px;--section-below:18px;--section-view:470px;--section-mast:44px}
 .split-list-screen .section-scene{position:absolute;inset:0;overflow:hidden;isolation:isolate}
 .split-list-screen .section-scene canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y pinch-zoom}
@@ -389,63 +358,7 @@ html[data-particle-scroll] :is(#projects,#project-detail,#journal,#memory-reader
 </header>
 <main>
 <canvas id="portrait-canvas" aria-hidden="true"></canvas>
-<h1 id="portrait-title" class="show" tabindex="-1"><span class="sr">Цифровой журнал</span><svg viewBox="0 0 760 340" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-<defs>
-<linearGradient id="tint" gradientUnits="userSpaceOnUse" x1="10" x2="555" y1="0" y2="48"><stop stop-color="#0036ff"/><stop offset=".46" stop-color="#194aff"/><stop offset="1" stop-color="#9bb3ff"/></linearGradient>
-<linearGradient id="wire"><stop stop-color="#174aff"/><stop offset=".5" stop-color="#99caff"/><stop offset="1" stop-color="#487fff"/></linearGradient>
-<radialGradient id="spot"><stop stop-color="#fff"/><stop offset=".12" stop-color="#bffbff"/><stop offset=".26" stop-color="#2089ff" stop-opacity=".85"/><stop offset="1" stop-color="#0b49ff" stop-opacity="0"/></radialGradient>
-<path id="i" d="M0 0H15V40L51 0H66V60H51V20L15 60H0Z"/>
-<path id="o" fill-rule="evenodd" d="M39 -2C65 -2 78 10 78 30S65 62 39 62 0 50 0 30 13 -2 39 -2ZM39 11C23 11 15 17 15 30S23 49 39 49 63 43 63 30 55 11 39 11Z"/>
-<path id="r" fill-rule="evenodd" d="M0 0H41C57 0 64 8 64 21S56 42 41 42H15V60H0ZM15 13V29H40C46 29 49 26 49 21S46 13 40 13Z"/>
-<path id="tr" d="M54 141V100L94 65H546"/>
-<path id="br" d="M416 325H500L518 309H643L678 277"/>
-<g id="spark"><circle r="16" fill="url(#spot)"/><circle r="2.4" fill="white"/><path d="M-11 0H11M0 -9V9" stroke="#bceaff" stroke-width=".7"/></g>
-<g id="sq" fill="#144aff">
-  <rect x="0" y="0" width="6" height="6"/>
-  <rect x="17" y="-1" width="3" height="3"/>
-  <rect x="28" y="-10" width="3" height="3"/>
-  <rect x="37" y="-16" width="5" height="5"/>
-  <rect x="52" y="-16" width="5" height="5"/>
-  <rect x="61" y="-29" width="5" height="5"/>
-  <rect x="74" y="-40" width="3" height="3"/>
-  <rect x="74" y="-28" width="3" height="3"/>
-  <rect x="-16" y="25" width="3" height="3"/>
-  <rect x="-17" y="37" width="4" height="4"/>
-  <rect x="-18" y="51" width="3" height="3"/>
-  <rect x="-31" y="50" width="3" height="3"/>
-  <rect x="14" y="13" width="4" height="4"/>
-  <rect x="27" y="13" width="4" height="4"/>
-  <rect x="0" y="37" width="6" height="6"/>
-</g>
-</defs>
-<g class="circuit" stroke="url(#wire)" stroke-width="1.25">
-<use href="#tr"/><use href="#br"/><path d="M55 100H61L95 74H155M510 318H617V309" opacity=".8"/>
-<path d="M305 321v7m11 -7v7m11 -7v7m11 -7v7m11 -7v7m11 -7v7m11 -7v7m11 -7v7m11 -7v7m11 -7v7"/>
-</g>
-<g class="circuit"><path fill="#2455ff" d="M559 72l13 -19h7l-13 19zm14 0 13 -19h7l-13 19zm14 0 13 -19h7l-13 19z"/>
-<use href="#sq" transform="translate(46 53)"/><use href="#sq" transform="translate(689 256) rotate(180)"/><use href="#sq" transform="translate(698 226) scale(.69)"/>
-<use href="#spark" transform="translate(54 141) scale(.72)"/><use href="#spark" x="182" y="65"/><use href="#spark" x="617" y="309"/>
-<use class="flight" href="#spark"><animateMotion dur="5s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;.48;1" calcMode="linear"><mpath href="#tr"/></animateMotion></use>
-<use class="flight" href="#spark"><animateMotion dur="5s" repeatCount="indefinite" begin="-2.5s" keyPoints="1;0;0" keyTimes="0;.48;1" calcMode="linear"><mpath href="#br"/></animateMotion></use>
-</g>
-<g class="word" transform="translate(85 119)" fill="#f7faff" fill-rule="evenodd">
-<path d="M0 0H15V47H51V0H66V47H74V71H60V60H0Z"/>
-<use href="#i" x="80"/>
-<path d="M188 -3H202V3C225 3 238 12 238 29S225 55 202 55V62H188V55C165 55 153 46 153 29S165 3 188 3ZM188 15C174 15 168 20 168 29S174 43 188 43ZM202 15V43C216 43 223 38 223 29S216 15 202 15Z"/>
-<use href="#r" x="246"/><use href="#o" x="315"/>
-<path d="M401 0H444C460 0 466 7 466 16Q466 25 458 29Q469 32 469 43Q469 60 446 60H401ZM416 12V24H443Q451 24 451 18T443 12ZM416 35V48H445Q454 48 454 41.5T445 35Z"/>
-<use href="#o" x="475"/><use href="#i" x="562"/>
-<path d="M579 -18H589Q590 -13 595 -13T601 -18H612Q610 -4 595 -4T579 -18"/>
-</g>
-<g class="word two" fill="url(#tint)" fill-rule="evenodd" transform="translate(75 204)">
-<path d="M0 0H26L59 29V0H76V29L108 0H132L95 33L135 69H110L76 38V69H59V38L24 69H0L39 33Z"/>
-<path d="M132 0H153L176 36L198 0H219L183 56Q175 69 159 69H150V54H159Q164 54 167 50Z"/>
-<path d="M223 0H270C288 0 296 9 296 24S287 48 270 48H240V69H223ZM240 15V33H269Q279 33 279 24T269 15Z"/>
-<path d="M304 0H321V27H364V0H381V69H364V41H321V69H304Z"/>
-<path d="M389 69L425 0H445L481 69H462L454 54H415L408 69ZM422 40H447L435 15Z"/>
-<path d="M484 54C497 54 497 48 500 23L503 0H565V69H547V15H518L516 34Q513 69 491 69H484Z"/>
-</g>
-</svg></h1>
+<h1 id="portrait-title" class="sr" tabindex="-1">AREFEVPRO</h1>
 <section id="page" hidden>
 <article id="about" hidden><small>03 / Обо мне</small><h2 tabindex="-1">Олег Арефьев</h2><p>Мне интересны робототехника, программирование и роупджампинг. В этом журнале я собираю свои проекты, заметки и идеи.</p><p>Сейчас разбираюсь, как научить двухколёсного робота держать равновесие. А ещё работаю над RopeScan, чтобы анонсы прыжков разных команд было проще находить.</p></article>
 </section>
@@ -1820,31 +1733,7 @@ const motion=matchMedia('(prefers-reduced-motion: reduce)'),portrait=matchMedia(
 let w,h,s,ox,oy,pix,l,r,bottom,mobile,ready=false,paused=false,tab=0,raf=0,prev=0,t=0,age=0,dt=0,focusAt=0,hover=0,px=-500,py=-500,tx=-500,ty=-500,quality=1,fadeBottom=false,portraitDirty=false,meterRaf=0,detailId=null,journal=null;
 const {sin,cos,exp,pow,abs,min,max,sqrt,PI,floor}=Math,TAU=PI*2,clamp=x=>min(1,max(0,x)),lerp=(a,b,f)=>a+(b-a)*f;
 function smooth(a,b,n){let u=clamp((n-a)/(b-a));return u*u*(3-2*u)}
-const brand=$('.brand'),titleSvg=$('#portrait-title svg');
-// Expand only the three square clusters so each pixel has its own CSS clock.
-function expandPixels(id){
-for(const [group,instance] of $$(`use[href="#${id}"]`).entries()){
- const cluster=$('#'+id).cloneNode(true);
- cluster.removeAttribute('id');
- cluster.setAttribute('class','pixels');
- cluster.setAttribute('transform',instance.getAttribute('transform'));
- for(const [i,pixel] of Array.from(cluster.children).entries()){
-  const n=group*15+i, x=Number(pixel.getAttribute('x')), y=Number(pixel.getAttribute('y'));
-  const distance=(x-y+85)/200;
-  const offset=group===1?1-distance:distance;
-  const vars={
-   enter: .5+group*.085+Math.floor(offset*5)*.09,
-   twinkle: 2.1+(n*31%47)*.048,
-   phase: 1.15+(n*17%53)*.031,
-   pulse: 2.05+group*.52+offset*.72,
-  };
-  for(const [key,value] of Object.entries(vars))pixel.style.setProperty('--'+key,value.toFixed(3)+'s');
-  if(n%7===2)pixel.style.setProperty('--peak','#a78bff');
- }
- instance.replaceWith(cluster);
-}
-}
-expandPixels('sq');expandPixels('projects-sq');
+const brand=$('.brand');
 let seed=118;
 function rnd(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
 const range=(a,b)=>a+rnd()*(b-a);
@@ -1946,9 +1835,9 @@ const nowMotion=()=>!tab&&!paused&&!motion.matches&&!document.hidden;
 function replay(){
  if(!ready)return;
  age=motion.matches?6:0;prev=0;
- head.classList.remove('show');brand.classList.remove('show');
+ brand.classList.remove('show');
  void brand.offsetWidth;
- head.classList.add('show');brand.classList.add('show');
+ brand.classList.add('show');
  if(!tab)draw(0);else portraitDirty=true;wake()
 }
 function wake(){if(ready&&!raf&&nowMotion())raf=requestAnimationFrame(loop)}
@@ -2028,6 +1917,89 @@ function particles(){
   if(flash>.86&&i%9===1)bloom(x,y,10+energy*16,opacity*.69,ice)
  }
 }
+// Original Canvas implementation for AREFEVPRO.
+// Motion reference: Luke H. M. Wood, Fusion Glitch, https://codepen.io/lukehmwood/pen/eYZxWXQ
+function makeFusion(){
+ const film=layer(1,1),pen=film.getContext('2d');
+ const paths=design(),solid=[];
+ let last=-1,width,height,density,centerX,centerY,scale,ratio;
+ // Build connected lattice walks with their own random stream. Every bend is a
+ // multiple of 45 degrees. Editing one step displaces all subsequent vertices.
+ function design(){
+  let seed=976501;
+  const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+  const routes=[];
+  for(const [count,unit,color,strength] of [
+   [11,1.3,'#65b4ff',.52],[5,2.5,'#14dff3',.31],[5,5,'#509df6',.225],
+   [4,10,'#ed4fb5',.16],[5,20,'#7798be',.15],[3,40,'#6acbdf',.14],
+   [3,80,'#788fe1',.14],[2,40,'#fa19ef',.34],[2,20,'#158bff',.36],[2,60,'#ff912a',.32]
+  ]){
+   for(let j=0;j<count;j++){
+    const length=540+floor(rand()*845),steps=new Uint8Array(length);
+    for(let i=0;i<length;i++)steps[i]=floor(rand()*8);
+    const sparks=strength>.3&&unit>=20;
+    const edits=[];
+    for(let m=0;m<36;m++)edits.push([floor(rand()*length),floor(rand()*8)]);
+    routes.push({steps,edits,unit,color,strength,sparks,offset:rand(),order:j,tempo:.77+rand()*.45});
+   }
+  }
+  return routes
+ }
+ const compass=[1,0,1,1,0,1,-1,1,-1,0,-1,-1,0,-1,1,-1];
+ function trace(path,frame){
+  const {color,strength,steps,unit,sparks,offset,tempo,edits}=path;
+  const d=unit*scale,n=steps.length;
+  const shift=floor(frame*tempo/87+offset);
+  let x=0,y=0;
+  pen.strokeStyle=color;pen.globalAlpha=strength;
+  pen.lineWidth=sparks?min(2.2,max(1.25,2*scale)):.29;
+  if(sparks){
+   const period=(path.order?unit**3*1.16:unit*225)*scale;
+   pen.setLineDash([unit**1.5*scale,period]);
+   // Run one pulse in each colour through the central field, another along the outer edges.
+   const phase=path.order?offset*period:unit*scale*(unit===20?146:unit===40?91:72);
+   pen.lineDashOffset=frame*20*scale-phase;
+  }else pen.setLineDash(solid);
+  const distance=(frame*tempo*8.55/unit)%(2*n);
+  const start=sparks?0:max(0,floor(distance-n)),end=sparks?n:min(n,Math.ceil(distance));
+  pen.beginPath();
+  const next=edits[shift%edits.length],prev=edits[(shift+edits.length-1)%edits.length];
+  for(let i=0;i<end;i++){
+   const k=2*(i===next[0]?next[1]:i===prev[0]?prev[1]:steps[i]);
+   if(i===start)pen.moveTo(x,y);
+   x+=compass[k]*d;y+=compass[k+1]*d;
+   if(i>=start)pen.lineTo(x,y);
+  }
+  pen.stroke()
+ }
+ return function render(){
+  const span=mobile?w:min(w*.64,ox+887*s);
+  const cx=mobile?w/2:span*.496,cy=mobile?max(36,min(h*.175,(oy+110*s)*.51)):h*.414;
+  const frame=floor(age*20+.0001);
+  if(w!==width||h!==height||pix!==density||cx!==centerX||cy!==centerY||frame<last){
+   width=w;height=h;density=pix;centerX=cx;centerY=cy;
+   ratio=min(pix,1.45,sqrt(2350000/(w*h)));
+   film.width=Math.round(w*ratio);film.height=Math.round(h*ratio);
+   scale=min(1.3,max(.48,min(span/870,h/735)**.74));
+   last=-1
+  }
+  if(frame!==last){
+   pen.lineJoin=pen.lineCap='round';
+   for(let n=last<0?max(0,frame-4):max(last+1,frame-3);n<=frame;n++){
+    pen.setTransform(1,0,0,1,0,0);pen.globalCompositeOperation='destination-out';
+    pen.globalAlpha=.30;pen.fillStyle='#000';pen.fillRect(0,0,film.width,film.height);
+    pen.globalCompositeOperation='source-over';pen.setTransform(ratio,0,0,ratio,cx*ratio,cy*ratio);
+    for(const path of paths)trace(path,n+78)
+   }
+   last=frame
+  }
+  ctx.save();ctx.setTransform(pix,0,0,pix,0,0);
+  ctx.globalCompositeOperation='source-over';ctx.globalAlpha=smooth(0,.68,age);
+  ctx.drawImage(film,0,0,w,h);
+  ctx.restore()
+ }
+}
+const fusionScene=makeFusion();
 function digits(){
  ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#a5d6ff';
  let gain=smooth(.5,2.8,age);
@@ -2163,7 +2135,7 @@ function draw(delta){
  ctx.setTransform(pix*s,0,0,pix*s,pix*ox,pix*oy);
  ctx.globalCompositeOperation='lighter';
  bloom(737,611,1750,.091,blue,.92);
- dust();
+ dust();fusionScene();
  ctx.globalCompositeOperation='source-over';portraitLight();
  for(let id=0;id<hair.length;id++)ribbon(id);
  ribbon(-1);
@@ -2216,8 +2188,6 @@ function go(to,run=false,id=null,updateHistory=true,photo=0){
  const projectsScreen=to===1;
  page.hidden=to!==3;head.hidden=!!to;
  canvas.style.visibility=projectsScreen||to===2?'hidden':'';
- document.body.classList.toggle('section-open',!!to);
- if(to||document.hidden)titleSvg.pauseAnimations();else if(!paused&&!motion.matches)titleSvg.unpauseAnimations();
  about.hidden=to!==3;
  $$('nav button').forEach((a,i)=>{if(i===to)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
  if(!projectsScreen)projects.hide();
@@ -2263,7 +2233,6 @@ function pause(on){
  paused=on;prev=0;
  document.body.classList.toggle('paused',on);
  projects.setPaused(on);journal.setPaused(on);
- if(on||tab)titleSvg.pauseAnimations();else titleSvg.unpauseAnimations();
  if(!on){wake();wakeMeter()}
 }
 function restart(){
@@ -2291,7 +2260,6 @@ document.addEventListener('keydown',e=>{
 document.addEventListener('visibilitychange',()=>{
  prev=0;
  document.body.classList.toggle('background-tab',document.hidden);
- if(document.hidden||tab||paused||motion.matches)titleSvg.pauseAnimations();else titleSvg.unpauseAnimations();
  wake();wakeMeter();
 });
 motion.addEventListener('change',()=>{replay();wakeMeter()});

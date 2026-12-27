@@ -27,9 +27,7 @@ async function render() {
     await page.waitForFunction(() => document.querySelector('.brand.show'), null, { polling: 50 });
     await page.evaluate(() => {
       const song = document.querySelector('#song');
-      const svg = document.querySelector('#portrait-title svg');
       const animations = document.getAnimations();
-      svg.pauseAnimations();
       for (const animation of animations) animation.pause();
 
       // FFmpeg adds the original audio. Drive the real meter with the same timestamps.
@@ -45,7 +43,6 @@ async function render() {
           song.dispatchEvent(new Event('play'));
         }
         window.drawFrame(ms);
-        svg.setCurrentTime(seconds);
         for (const animation of animations) animation.currentTime = ms;
       };
     });

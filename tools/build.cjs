@@ -19,7 +19,6 @@ function build(root = path.resolve(__dirname, '..'), { journalEditor = false, wr
   const tags = {
     logo: read('assets/AREFEVPRO.svg')
       .replace('width="1070" height="138"', ''),
-    title: read('src/title.svg'),
     sectionListCSS: read('src/section-list.css'),
     sectionListJS: read('src/section-list.js'),
     particleScrollbar: read('src/particle-scrollbar.js'),
