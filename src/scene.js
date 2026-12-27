@@ -420,7 +420,50 @@ function draw(delta){
   g.addColorStop(0,'#01061400');g.addColorStop(1,'#010614');ctx.fillStyle=g;ctx.fillRect(l-1,847,r-l+2,bottom-842)
  }
 }
-function expand(value){menu.setAttribute('aria-expanded',String(value));links.classList.toggle('expanded',value)}
+// Menu motion inspired by sunil264787, https://codepen.io/sunil264787/pen/GgJeoOz
+// Only the decorative layer changes. The real label retains its width and accessible name.
+let decoding=null,decodeTimer=0;
+function resetLabel(button=decoding){
+ if(!button||button!==decoding)return;
+ clearTimeout(decodeTimer);
+ button.classList.remove('decoding');
+ button.querySelector('.nav-code').remove();
+ decoding=null
+}
+function decodeLabel(button){
+ if(!button||!button.textContent||paused||motion.matches||document.hidden)return;
+ resetLabel();
+ decoding=button;
+ const word=button.textContent,code=document.createElement('span');
+ code.className='nav-code';
+ code.setAttribute('aria-hidden','true');
+ button.append(code);button.classList.add('decoding');
+ const start=performance.now();
+ function change(){
+  if(motion.matches||paused||document.hidden){resetLabel(button);return}
+  const elapsed=performance.now()-start;
+  const fixed=Math.min(word.length,Math.floor(elapsed/150));
+  if(fixed===word.length){resetLabel(button);return}
+  let tail='';
+  for(const char of word.slice(fixed)){
+   tail+=char===' '?' ':String.fromCharCode(65+Math.floor(Math.random()*26))
+  }
+  code.dataset.prefix=word.slice(0,fixed);
+  code.dataset.tail=tail;
+  decodeTimer=setTimeout(change,30)
+ }
+ change()
+}
+$$('nav button').forEach(button=>{
+ button.addEventListener('pointerenter',e=>{if(e.pointerType!=='touch')decodeLabel(button)});
+ button.addEventListener('pointerleave',()=>resetLabel(button));
+ button.addEventListener('focus',()=>{if(button.matches(':focus-visible'))decodeLabel(button)});
+ button.addEventListener('blur',()=>resetLabel(button))
+});
+function expand(value){
+ menu.setAttribute('aria-expanded',String(value));links.classList.toggle('expanded',value);
+ if(value)decodeLabel(links.querySelector('[aria-current]'));else resetLabel()
+}
 const projects=createProjects({audio:song,bands,motion,openProject:id=>go(1,false,id),backToCatalog});
 journal=createJournal({audio:song,bands,motion,openEntry:(id,photo=0)=>go(2,false,id,true,photo),backToJournal,togglePause:()=>{if(!motion.matches)pause(!paused)},onSoundStatus:status});
 const about=$('#about');
@@ -504,6 +547,7 @@ function meterTick(){
 function pause(on){
  // Keep the last canvas frame. Only reset the timestamp so paused time is never drawn.
  paused=on;prev=0;
+ if(on)resetLabel();
  document.body.classList.toggle('paused',on);
  projects.setPaused(on);journal.setPaused(on);
  if(!on){wake();wakeMeter()}
@@ -532,10 +576,11 @@ document.addEventListener('keydown',e=>{
 });
 document.addEventListener('visibilitychange',()=>{
  prev=0;
+ if(document.hidden)resetLabel();
  document.body.classList.toggle('background-tab',document.hidden);
  wake();wakeMeter();
 });
-motion.addEventListener('change',()=>{replay();wakeMeter()});
+motion.addEventListener('change',()=>{resetLabel();replay();wakeMeter()});
 window.addEventListener('popstate',routeChanged);
 window.addEventListener('hashchange',routeChanged);
 history.scrollRestoration='manual';

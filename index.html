@@ -17,10 +17,22 @@ header:after{content:'';position:absolute;bottom:0;left:2.4%;right:2.4%;height:1
 .brand{width:clamp(158px,15.2vw,345px);padding:10px 0}
 svg{display:block;width:100%;overflow:visible}
 nav{display:flex;align-items:stretch;height:100%;gap:3.45vw}
-nav button{position:relative;transition:color .25s}
-nav button:hover,#sound:hover,.close:hover{color:#90c5ff}
-nav button:after{content:'';position:absolute;left:0;right:0;height:clamp(2px,.21vw,5px);bottom:10%;background:var(--blue);transform:scaleX(0);transition:transform .28s}
-nav button[aria-current]:after{transform:scaleX(1)}
+nav button{position:relative;transition:color .3s ease}
+#sound:hover,.close:hover{color:#90c5ff}
+#links{--nav-hover:#649cff}
+@media(hover:hover){#links button:hover{color:var(--nav-hover)}}
+#links button:is(.decoding,:focus-visible){color:var(--nav-hover)}
+#links button:focus-visible{outline-color:var(--nav-hover)}
+#links button[aria-current="page"]{color:var(--blue)}
+@media(forced-colors:active){#links button[aria-current="page"]{color:Highlight;font-weight:700}}
+#links .decoding>.nav-word{opacity:0}
+#links .nav-code{position:absolute;inset:0;display:flex;align-items:center;pointer-events:none;white-space:pre}
+#links .nav-code:before{content:attr(data-prefix)}
+#links .nav-code:after{content:attr(data-tail);font: .92em monospace}
+@media(prefers-reduced-motion:reduce){
+ #links .decoding>.nav-word{opacity:1}
+ #links .nav-code{display:none}
+}
 .controls{justify-self:end;display:flex;align-items:center;gap:21px}
 #sound{display:flex;align-items:center;gap:1vw;min-height:44px;font-size:.93em;transition:color .24s;white-space:nowrap}
 .meter{height:clamp(24px,1.8vw,40px);width:clamp(24px,1.8vw,40px);display:flex;align-items:center;justify-content:space-between}
@@ -352,7 +364,7 @@ html[data-particle-scroll] :is(#projects,#project-detail,#journal,#memory-reader
   </g>
   <path class="crossbar" fill="#2455ff" d="M57 102L155 56V77L57 123Z"/>
 </svg></button>
-<nav id="links" aria-label="Основное меню"><button aria-current="page">Главная</button><button>Проекты</button><button>Журнал</button><button>Обо мне</button></nav>
+<nav id="links" aria-label="Основное меню"><button aria-current="page"><span class="nav-word">Главная</span></button><button><span class="nav-word">Проекты</span></button><button><span class="nav-word">Журнал</span></button><button><span class="nav-word">Обо мне</span></button></nav>
 <div class="controls"><button id="sound" aria-label="Включить звук" aria-pressed="false"><div class="meter" aria-hidden="true"><i style="--v:.36"></i><i style="--v:.65"></i><i style="--v:1"></i><i style="--v:.58"></i><i style="--v:.35"></i></div><span>Включить звук</span></button>
 <button aria-controls="links" aria-expanded="false" aria-label="Меню" id="menu"><i></i><i></i></button></div>
 </header>
@@ -2147,7 +2159,50 @@ function draw(delta){
   g.addColorStop(0,'#01061400');g.addColorStop(1,'#010614');ctx.fillStyle=g;ctx.fillRect(l-1,847,r-l+2,bottom-842)
  }
 }
-function expand(value){menu.setAttribute('aria-expanded',String(value));links.classList.toggle('expanded',value)}
+// Menu motion inspired by sunil264787, https://codepen.io/sunil264787/pen/GgJeoOz
+// Only the decorative layer changes. The real label retains its width and accessible name.
+let decoding=null,decodeTimer=0;
+function resetLabel(button=decoding){
+ if(!button||button!==decoding)return;
+ clearTimeout(decodeTimer);
+ button.classList.remove('decoding');
+ button.querySelector('.nav-code').remove();
+ decoding=null
+}
+function decodeLabel(button){
+ if(!button||!button.textContent||paused||motion.matches||document.hidden)return;
+ resetLabel();
+ decoding=button;
+ const word=button.textContent,code=document.createElement('span');
+ code.className='nav-code';
+ code.setAttribute('aria-hidden','true');
+ button.append(code);button.classList.add('decoding');
+ const start=performance.now();
+ function change(){
+  if(motion.matches||paused||document.hidden){resetLabel(button);return}
+  const elapsed=performance.now()-start;
+  const fixed=Math.min(word.length,Math.floor(elapsed/150));
+  if(fixed===word.length){resetLabel(button);return}
+  let tail='';
+  for(const char of word.slice(fixed)){
+   tail+=char===' '?' ':String.fromCharCode(65+Math.floor(Math.random()*26))
+  }
+  code.dataset.prefix=word.slice(0,fixed);
+  code.dataset.tail=tail;
+  decodeTimer=setTimeout(change,30)
+ }
+ change()
+}
+$$('nav button').forEach(button=>{
+ button.addEventListener('pointerenter',e=>{if(e.pointerType!=='touch')decodeLabel(button)});
+ button.addEventListener('pointerleave',()=>resetLabel(button));
+ button.addEventListener('focus',()=>{if(button.matches(':focus-visible'))decodeLabel(button)});
+ button.addEventListener('blur',()=>resetLabel(button))
+});
+function expand(value){
+ menu.setAttribute('aria-expanded',String(value));links.classList.toggle('expanded',value);
+ if(value)decodeLabel(links.querySelector('[aria-current]'));else resetLabel()
+}
 const projects=createProjects({audio:song,bands,motion,openProject:id=>go(1,false,id),backToCatalog});
 journal=createJournal({audio:song,bands,motion,openEntry:(id,photo=0)=>go(2,false,id,true,photo),backToJournal,togglePause:()=>{if(!motion.matches)pause(!paused)},onSoundStatus:status});
 const about=$('#about');
@@ -2231,6 +2286,7 @@ function meterTick(){
 function pause(on){
  // Keep the last canvas frame. Only reset the timestamp so paused time is never drawn.
  paused=on;prev=0;
+ if(on)resetLabel();
  document.body.classList.toggle('paused',on);
  projects.setPaused(on);journal.setPaused(on);
  if(!on){wake();wakeMeter()}
@@ -2259,10 +2315,11 @@ document.addEventListener('keydown',e=>{
 });
 document.addEventListener('visibilitychange',()=>{
  prev=0;
+ if(document.hidden)resetLabel();
  document.body.classList.toggle('background-tab',document.hidden);
  wake();wakeMeter();
 });
-motion.addEventListener('change',()=>{replay();wakeMeter()});
+motion.addEventListener('change',()=>{resetLabel();replay();wakeMeter()});
 window.addEventListener('popstate',routeChanged);
 window.addEventListener('hashchange',routeChanged);
 history.scrollRestoration='manual';
