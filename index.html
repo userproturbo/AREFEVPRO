@@ -1909,16 +1909,22 @@ function loop(ts){
  draw(delta);wake()
 }
 function point(e){
+ // The canvas accepts input before the portrait has loaded and established its transform.
+ if(!ready||tab||!(s>0))return false;
  const rect=canvas.getBoundingClientRect();
- tx=(e.clientX-rect.x-ox)/s;ty=(e.clientY-rect.y-oy)/s;
+ const x=(e.clientX-rect.x-ox)/s,y=(e.clientY-rect.y-oy)/s;
+ if(!Number.isFinite(x)||!Number.isFinite(y))return false;
+ tx=x;ty=y;
  if(!focusAt&&hover<.05){px=tx;py=ty}
- focusAt=1
+ focusAt=1;
+ return true
 }
 canvas.addEventListener('pointermove',point);
 canvas.addEventListener('pointerleave',()=>focusAt=0);
 canvas.addEventListener('pointerdown',e=>{
  if(links.classList.contains('expanded')){expand(false);return}
- point(e);rings.push({x:tx,y:ty,born:t});if(rings.length>4)rings.shift()
+ if(!point(e))return;
+ rings.push({x:tx,y:ty,born:t});if(rings.length>4)rings.shift()
 });
 canvas.addEventListener('pointerup',e=>{if(e.pointerType!=='mouse')focusAt=0});
 function dust(){

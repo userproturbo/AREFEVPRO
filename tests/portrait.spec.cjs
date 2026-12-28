@@ -149,6 +149,54 @@ test('портрет собирается повторно после завер
   await expect.poll(() => coverOpacity(page)).toEqual([0, 0, 0]);
 });
 
+test('движение и нажатие до загрузки портрета не скрывают волны', async ({page,isMobile}) => {
+  await controlClock(page);
+  // Hold just the portrait. The real pointer listeners are active before prepare() runs.
+  await page.addInitScript(() => {
+    const src = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
+    Object.defineProperty(HTMLImageElement.prototype, 'src', {
+      ...src, set(value) {
+        const art = document.querySelector('#artwork');
+        if (art && value === 'data:image/png;base64,' + art.textContent) {
+          Object.defineProperty(HTMLImageElement.prototype, 'src', src);
+          window.releasePortrait = () => src.set.call(this, value);
+        } else src.set.call(this, value);
+      }
+    });
+    const proto = CanvasRenderingContext2D.prototype;
+    const line = proto.lineTo, stroke = proto.stroke;
+    const samples = window.ribbonSamples = {invalid: 0, paths: 0};
+    proto.lineTo = function(x, y) {
+      if (this.canvas.id === 'portrait-canvas' && (!Number.isFinite(x) || !Number.isFinite(y))) samples.invalid++;
+      return line.call(this, x, y);
+    };
+    proto.stroke = function(...args) {
+      // The broad glow pass is drawn once per ribbon, including the bottom wave.
+      if (this.canvas.id === 'portrait-canvas' && this.lineWidth === 32 && this.globalAlpha > 0) samples.paths++;
+      return stroke.apply(this, args);
+    };
+  });
+  await page.goto(index);
+  const canvas = page.locator('#portrait-canvas');
+  await expect(canvas).toHaveJSProperty('width', 300);
+  if (isMobile) await page.touchscreen.tap(188, 360);
+  else {
+    await page.mouse.move(460, 360);
+    await page.mouse.click(465, 365);
+  }
+  await page.evaluate(() => window.releasePortrait());
+  await expect.poll(() => canvas.evaluate(el => el.width)).toBeGreaterThan(300);
+  await advance(page, 320);
+  if (!isMobile) await page.mouse.move(470, 370);
+  await advance(page, 1760);
+  // Count all eight ribbons and the lower wave in one frame, not across the whole intro.
+  await page.evaluate(() => { window.ribbonSamples.paths = 0; });
+  await advance(page, 40);
+  const {invalid, paths} = await page.evaluate(() => window.ribbonSamples);
+  expect(invalid).toBe(0);
+  expect(paths).toBe(9);
+});
+
 test('реакция на нажатие отличается от обычного движения', async ({ page, isMobile }) => {
   // Compare identical time steps from the deterministic initial scene.
   await controlClock(page);
