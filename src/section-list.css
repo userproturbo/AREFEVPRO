@@ -15,7 +15,7 @@
 .split-list-screen .section-list-wrap{position:relative}
 .split-list-screen .section-list{position:relative;height:var(--section-view);display:flex;flex-direction:column;gap:var(--section-gap);overflow:auto;overscroll-behavior-y:contain;scroll-snap-type:y mandatory;scrollbar-width:none;outline-offset:3px}
 .split-list-screen .section-list::-webkit-scrollbar{display:none}
-.split-list-screen .section-track{position:absolute;top:0;right:calc(0px - var(--section-gap) - 9px);height:100%;width:18px;touch-action:none;cursor:pointer}
+.split-list-screen .section-track{position:absolute;top:0;left:calc(-9px - min(27px,2.075vw));height:100%;width:18px;touch-action:none;cursor:pointer}
 .split-list-screen .section-track:before,.split-list-screen .section-thumb{content:'';position:absolute;left:8px;top:0;height:100%;width:3px;background:#122546;border-radius:4px}
 .split-list-screen .section-thumb{background:linear-gradient(#4086ff,#2959ff);box-shadow:0 0 9px #184eff66}
 .split-list-screen .section-track:hover .section-thumb{background:#75b9ff;width:5px;left:7px}

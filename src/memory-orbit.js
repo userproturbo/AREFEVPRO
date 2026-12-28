@@ -91,13 +91,30 @@ function createOrbit(canvas,images,song,bands){
   const items=order.map((name,i)=>{
     const a=angle+i*tau/order.length,pt=position(a);
     const {x,y,z,side}=pt,hot=name===hover||(Array.isArray(picked)?picked.includes(name):picked===name);
-    const size=1.16*(144+z*30)*(hot?1.08:1)*(.78+.22*visible);
+    const size=1.16*(144+z*30)*(hot?1.08:1)*(name===hover?1:.78+.22*visible);
     // Foreshorten each print toward its tangent and allow a sliver of light at each turn.
     const facing=Math.sqrt(z*z+.042*side*side);
     const w=size*facing,h=size*.655;
     const skew=-.018-(58/427)*side*z/(facing*facing);
     return {name,index:i,x,y,z,w,h,skew,hot,opacity:visible*(z<0?.735+.34*z:.735+.09*z)}
   }).sort((a,b)=>a.z-b.z);
+  // Lift only the visible print selected by hit(). Use the same bounds for
+  // painting, caption placement and clicks, including edge-on photos.
+  if(hover){
+   const i=items.findIndex(q=>q.name===hover);
+   if(i>=0){
+    const q=items.splice(i,1)[0],margin=4;
+    const leftEdge=W>850 ? .419*W+8 : margin;
+    // Include the old slanted corners so a pointer near the edge stays on the photo.
+    const span=max(218,(q.h+abs(q.skew)*q.w)/.655);
+    const width=min(W-leftEdge-margin,(H-2*margin)/.655,max(156,span*k));
+    const height=width*.655;
+    const left=max(leftEdge,min(W-width-margin,ox+q.x*k-width/2));
+    const top=max(margin,min(H-height-margin,oy+q.y*k-height/2));
+    items.push({...q,x:(left+width/2-ox)/k,y:(top+height/2-oy)/k,w:width/k,h:height/k,
+     z:1,skew:0,opacity:1,box:{left,top,width,height}});
+   }
+  }
   // Suppress light from the orbit itself where it would pass across the irises.
   const orbitLight=x=>.025+.975*ease((abs(x)-95)/204);
   function trail(front){
@@ -132,8 +149,8 @@ function createOrbit(canvas,images,song,bands){
    const {x,y,w,h,skew,hot,name,opacity,index,z}=q;
    if(opacity<.003)return;
    const depth=.78+z*.2,half=w*.5,hh=h*.5;
-   const across=z>0?1-ease((abs(x)-96)/205):0;
-   const inkAlpha=opacity*(1-.55*across)*(hot?1.06:1);
+   const across=z>0&&!q.box?1-ease((abs(x)-96)/205):0;
+   const inkAlpha=q.box ? .98 : opacity*(1-.55*across)*(hot?1.06:1);
    const edgeAlpha=opacity*(1-.46*across);
    c.save();c.translate(x,y);c.transform(1,skew,0,1,0,0);
    c.globalCompositeOperation='source-over';c.globalAlpha=opacity*(.33-.3*across);

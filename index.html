@@ -124,7 +124,7 @@ details p{margin-top:0}
 .split-list-screen .section-list-wrap{position:relative}
 .split-list-screen .section-list{position:relative;height:var(--section-view);display:flex;flex-direction:column;gap:var(--section-gap);overflow:auto;overscroll-behavior-y:contain;scroll-snap-type:y mandatory;scrollbar-width:none;outline-offset:3px}
 .split-list-screen .section-list::-webkit-scrollbar{display:none}
-.split-list-screen .section-track{position:absolute;top:0;right:calc(0px - var(--section-gap) - 9px);height:100%;width:18px;touch-action:none;cursor:pointer}
+.split-list-screen .section-track{position:absolute;top:0;left:calc(-9px - min(27px,2.075vw));height:100%;width:18px;touch-action:none;cursor:pointer}
 .split-list-screen .section-track:before,.split-list-screen .section-thumb{content:'';position:absolute;left:8px;top:0;height:100%;width:3px;background:#122546;border-radius:4px}
 .split-list-screen .section-thumb{background:linear-gradient(#4086ff,#2959ff);box-shadow:0 0 9px #184eff66}
 .split-list-screen .section-track:hover .section-thumb{background:#75b9ff;width:5px;left:7px}
@@ -265,7 +265,7 @@ html[data-particle-scroll] :is(#projects,#project-detail,#journal,#memory-reader
 #ap-zoom div{gap:12px;overflow-wrap:anywhere}#ap-zoom-title{min-width:0}
 
 .memory-screen{position:absolute;inset:0;overflow:auto;overscroll-behavior:contain;background:#010614;scrollbar-color:#3256a7 transparent;font-size:clamp(16px,1.22vw,22px);line-height:1.45;--memory-line:#253555}
-#journal{overflow:hidden}#journal .memory-hero{height:100%}#memory-title{outline:none}
+#journal{overflow:clip}#journal .memory-hero{height:100%}#memory-title{outline:none}
 #memory-mast{height:var(--section-mast);display:flex;align-items:center;justify-content:space-between;padding-bottom:calc(var(--section-mast)*.13)}
 #memory-mast svg{width:77.6%}#memory-mast i{display:block;width:calc(var(--section-left)*.008);height:calc(var(--section-left)*.033);background:#2763ff;transform:skewX(-35deg);box-shadow:calc(var(--section-left)*-.022) 0 #235eff,calc(var(--section-left)*-.044) 0 #214dff;margin-right:1%}
 #journal .section-types{gap:calc(var(--section-left)*.037)}.memory-actions{display:flex;align-items:stretch;gap:calc(var(--section-left)*.024)}
@@ -278,7 +278,15 @@ html[data-particle-scroll] :is(#projects,#project-detail,#journal,#memory-reader
 .memory-entry.over .section-card:after{border-color:#5acbff;box-shadow:inset 0 0 30px #367fff40}.memory-entry:focus-within .section-card:after{border-color:#83caff}
 .memory-entry .section-cover.quote{display:grid;place-content:center;background:#071d4d;color:#457dff;font-size:var(--section-row);font-weight:bold;line-height:.75;height:var(--section-row);min-height:0;padding-top:.45em;overflow:hidden}.memory-entry .section-cover img.mountain{object-position:85% center}
 .memory-entry .memory-video-cover{font-size:clamp(16px,2vw,28px);display:grid;place-content:center;background:#071d4d;color:#8fbaff}
-#memory-tip{position:fixed;z-index:10;pointer-events:none;background:#03102aef;white-space:pre-line;font-size:14px;line-height:1.45;border:1px solid #4782e6;border-radius:10px;padding:8px 13px;box-shadow:0 6px 24px #0006;max-width:230px}
+#memory-tip{position:absolute;pointer-events:none;overflow:hidden;border-radius:4px;
+ background:linear-gradient(180deg,transparent 12%,rgba(2,10,32,.15) 31%,rgba(1,9,29,.92) 78%,#01091bf7);
+ padding:0 .72em .62em;color:#f7fbff;font-size:clamp(13px,1vw,18px);line-height:1.13;
+ text-shadow:0 1px 5px #000b;box-shadow:inset 0 0 0 1px #85cdffa6,0 0 15px #1e72fa44}
+#memory-tip:not([hidden]){display:flex;flex-direction:column;justify-content:flex-end}
+#memory-tip strong{font-weight:700;text-wrap:balance;overflow-wrap:anywhere}
+#memory-tip time{font-size:.82em;line-height:1.2;color:#aed6ff;margin-top:.32em}
+@media(prefers-reduced-motion:no-preference){#memory-tip:not([hidden]){animation:caption-in .14s ease-out}}
+@keyframes caption-in{from{opacity:0}to{opacity:1}}
 #memory-scene-failure{position:absolute;right:5%;top:40%;color:#9cb4dd;max-width:40%;font-size:16px}
 .memory-round{width:42px;height:42px;border-radius:50%;background:#010a2096;border:1px solid #96b5ff44;color:#e3efff;display:inline-grid;place-items:center;flex:none}.memory-round:hover{background:#124799;opacity:1}
 .memory-primary,.memory-reset{background:#174dff;color:white;padding:.51em 1em;border-radius:8px;min-height:42px}.memory-primary:hover,.memory-reset:hover{background:#386bff}
@@ -427,8 +435,8 @@ html[data-particle-scroll] :is(#projects,#project-detail,#journal,#memory-reader
  <div class="memory-hero section-scene">
   <canvas id="memory-canvas" aria-label="Цифровой портрет Олега и орбита воспоминаний. Все снимки также доступны в записях." role="img"></canvas>
   <p id="memory-scene-failure" hidden>Не удалось загрузить сцену. Записи доступны.</p>
+  <div id="memory-tip" hidden><strong></strong><time></time></div>
  </div>
- <div id="memory-tip" hidden></div>
  <div class="memory-content section-rail" aria-label="Записи журнала">
   <h1 id="memory-title" class="sr section-heading" tabindex="-1">Цифровая память</h1>
   <div id="memory-mast" aria-hidden="true"><svg xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 -6 1128 80" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -1399,13 +1407,30 @@ function createProjects({audio,bands,motion,openProject,backToCatalog}) {
   const items=order.map((name,i)=>{
     const a=angle+i*tau/order.length,pt=position(a);
     const {x,y,z,side}=pt,hot=name===hover||(Array.isArray(picked)?picked.includes(name):picked===name);
-    const size=1.16*(144+z*30)*(hot?1.08:1)*(.78+.22*visible);
+    const size=1.16*(144+z*30)*(hot?1.08:1)*(name===hover?1:.78+.22*visible);
     // Foreshorten each print toward its tangent and allow a sliver of light at each turn.
     const facing=Math.sqrt(z*z+.042*side*side);
     const w=size*facing,h=size*.655;
     const skew=-.018-(58/427)*side*z/(facing*facing);
     return {name,index:i,x,y,z,w,h,skew,hot,opacity:visible*(z<0?.735+.34*z:.735+.09*z)}
   }).sort((a,b)=>a.z-b.z);
+  // Lift only the visible print selected by hit(). Use the same bounds for
+  // painting, caption placement and clicks, including edge-on photos.
+  if(hover){
+   const i=items.findIndex(q=>q.name===hover);
+   if(i>=0){
+    const q=items.splice(i,1)[0],margin=4;
+    const leftEdge=W>850 ? .419*W+8 : margin;
+    // Include the old slanted corners so a pointer near the edge stays on the photo.
+    const span=max(218,(q.h+abs(q.skew)*q.w)/.655);
+    const width=min(W-leftEdge-margin,(H-2*margin)/.655,max(156,span*k));
+    const height=width*.655;
+    const left=max(leftEdge,min(W-width-margin,ox+q.x*k-width/2));
+    const top=max(margin,min(H-height-margin,oy+q.y*k-height/2));
+    items.push({...q,x:(left+width/2-ox)/k,y:(top+height/2-oy)/k,w:width/k,h:height/k,
+     z:1,skew:0,opacity:1,box:{left,top,width,height}});
+   }
+  }
   // Suppress light from the orbit itself where it would pass across the irises.
   const orbitLight=x=>.025+.975*ease((abs(x)-95)/204);
   function trail(front){
@@ -1440,8 +1465,8 @@ function createProjects({audio,bands,motion,openProject,backToCatalog}) {
    const {x,y,w,h,skew,hot,name,opacity,index,z}=q;
    if(opacity<.003)return;
    const depth=.78+z*.2,half=w*.5,hh=h*.5;
-   const across=z>0?1-ease((abs(x)-96)/205):0;
-   const inkAlpha=opacity*(1-.55*across)*(hot?1.06:1);
+   const across=z>0&&!q.box?1-ease((abs(x)-96)/205):0;
+   const inkAlpha=q.box ? .98 : opacity*(1-.55*across)*(hot?1.06:1);
    const edgeAlpha=opacity*(1-.46*across);
    c.save();c.translate(x,y);c.transform(1,skew,0,1,0,0);
    c.globalCompositeOperation='source-over';c.globalAlpha=opacity*(.33-.3*across);
@@ -1556,11 +1581,16 @@ function createProjects({audio,bands,motion,openProject,backToCatalog}) {
 'use strict';
 
 // Owns the sole animation clock for the V5 orbit. The rendering module itself stays clock-free.
-function createMemoryOrbitController(canvas,media,audio,bands,motion,onFailure){
+function createMemoryOrbitController(canvas,media,audio,bands,motion,onFailure,onCaption){
  let orbit=null,pending=false,disposed=false,failed=false,active=false,visible=false,paused=false,dirty=false;
  let t=0,angle=-.087965,hover='',picked=[],raf=0,previous=null,width=0,height=0,ratio=0;
  function canRun(){return orbit&&active&&visible&&!paused&&!motion.matches&&!document.hidden&&!disposed}
- function paint(){if(orbit&&width&&height){orbit.paint(t,angle,hover,picked,motion.matches);dirty=false}}
+ function paint(){
+  if(!orbit||!width||!height)return;
+  const items=orbit.paint(t,angle,hover,picked,motion.matches);
+  if(hover&&dirty)onCaption(items.at(-1).box);
+  dirty=false
+ }
  function resize(){
   if(!active||!orbit)return;const rect=canvas.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
   if(!rect.width||!rect.height)return;
@@ -1590,12 +1620,16 @@ function createMemoryOrbitController(canvas,media,audio,bands,motion,onFailure){
  function setActive(on,inView=on){
   if(active===on&&visible===inView)return;
   active=on;visible=inView;
-  if(!on||!inView){if((hover||picked.length)&&motion.matches&&!paused)dirty=true;hover='';picked=[]}
+  if(!on||!inView){if(hover||picked.length)dirty=true;hover='';picked=[]}
   if(on){if(orbit)resize();else start()}
   wake();
  }
  function setPaused(on){if(paused===on)return;paused=on;wake()}
- function setHover(name){if(hover===name)return;hover=name;if(active&&visible&&!paused&&motion.matches)paint()}
+ function setHover(name){
+  if(hover===name)return;
+  hover=name;dirty=true;
+  if(active&&visible)paint()
+ }
  function setPicked(names){picked=names||[];if(active&&visible&&!paused&&motion.matches)paint()}
  function hit(event){const rect=canvas.getBoundingClientRect();return orbit&&active&&width===rect.width&&height===rect.height?orbit.hit(event.clientX-rect.left,event.clientY-rect.top):''}
  function motionChanged(){if(motion.matches){t=3.2;angle=Math.PI/10;dirty=true;if(active)resize()}wake()}
@@ -1624,7 +1658,12 @@ function createJournal({audio,bands,motion,openEntry,backToJournal,togglePause,o
  const day=value=>fmt(value,{day:'numeric',month:'long',year:'numeric'}).replace(' г.','');
  const monthName=value=>fmt(value+'-01',{month:'long',year:'numeric'});
  const layout=createSectionList(root,feed,true);
- const orbit=createMemoryOrbitController(canvas,media,audio,bands,motion,()=>{$('#memory-scene-failure').hidden=false});
+ const tip=$('#memory-tip');
+ function placeCaption({left,top,width,height}){
+  Object.assign(tip.style,{left:left+'px',top:top+'px',width:width+'px',height:height+'px'});
+  tip.hidden=false
+ }
+ const orbit=createMemoryOrbitController(canvas,media,audio,bands,motion,()=>{$('#memory-scene-failure').hidden=false},placeCaption);
  const element=(tag,className,text)=>{const node=document.createElement(tag);if(className)node.className=className;if(text!==undefined)node.textContent=text;return node};
  const bookmark='<svg aria-hidden="true" class="memory-icon" viewBox="0 0 24 24"><path d="M5 21V3H19V21L12 16Z"/></svg>';
  try {const stored=JSON.parse(localStorage.getItem(favoriteKey)||'[]');if(Array.isArray(stored))marked=new Set(stored.filter(id=>typeof id==='string'))}catch{}
@@ -1677,17 +1716,23 @@ function createJournal({audio,bands,motion,openEntry,backToJournal,togglePause,o
    const index=Array.from(feed.children).indexOf(entry),scroll=layout.getScroll();if(marked.has(record.id))marked.delete(record.id);else marked.add(record.id);saveMarks();render();layout.setScroll(scroll);const item=Array.from(feed.children).find(el=>el.dataset.id===record.id)||feed.children[Math.min(index,feed.children.length-1)];(item?.querySelector('.memory-mark')||$('#memory-saved')).focus({preventScroll:true});
   }
  };
- function cleanHover(){hover='';orbit.setHover('');canvas.style.cursor='';$('#memory-tip').hidden=true;$$('.memory-entry.over').forEach(el=>el.classList.remove('over'))}
+ function cleanHover(){hover='';orbit.setHover('');canvas.style.cursor='';tip.hidden=true;$$('.memory-entry.over').forEach(el=>el.classList.remove('over'))}
  function syncActivity(){const visible=active&&inView&&!root.querySelector('dialog[open]');orbit.setActive(active,visible);if(!visible)cleanHover()}
  function refreshVisibility(){const bounds=hero.getBoundingClientRect(),viewport=root.getBoundingClientRect();inView=active&&bounds.bottom>viewport.top&&bounds.top<viewport.bottom;syncActivity()}
  const observer=new IntersectionObserver(refreshVisibility,{root});observer.observe(hero);
- canvas.onpointerleave=cleanHover;
+ canvas.onpointerleave=canvas.onpointercancel=cleanHover;
  canvas.onpointermove=event=>{
-  if(event.pointerType==='touch'||!active)return;const name=orbit.hit(event);if(!name){if(hover)cleanHover();return}const record=owner(name);if(!record)return;
-  if(hover!==name){cleanHover();hover=name;orbit.setHover(name);canvas.style.cursor='pointer';const card=recordLink(record.id);if(card)card.closest('.memory-entry').classList.add('over');$('#memory-tip').textContent=record.title+'\n'+day(record.date);$('#memory-tip').hidden=false}
-  const tip=$('#memory-tip'),rect=canvas.getBoundingClientRect(),mobile=rect.width<=850,scale=Math.min((mobile?.996:.552)*rect.width/1000,rect.height/744),mid=rect.left+rect.width*(mobile?.5:.716),face=Math.abs(event.clientX-mid)<260*scale;
-  const x=face?mid-tip.offsetWidth/2:event.clientX+16,y=face?rect.top+rect.height*.5+151*scale:event.clientY-tip.offsetHeight-16;
-  tip.style.left=Math.max(8,Math.min(x,innerWidth-tip.offsetWidth-12))+'px';tip.style.top=Math.max(rect.top+4,Math.min(y,innerHeight-tip.offsetHeight-8))+'px';
+  if(event.pointerType==='touch'||!active)return;
+  const name=orbit.hit(event);
+  if(name===hover)return;
+  const record=owner(name);
+  if(!record){cleanHover();return}
+  $$('.memory-entry.over').forEach(el=>el.classList.remove('over'));
+  hover=name;
+  tip.querySelector('strong').textContent=record.title;
+  const time=tip.querySelector('time');time.dateTime=record.date;time.textContent=day(record.date);
+  orbit.setHover(name);canvas.style.cursor='pointer';
+  recordLink(record.id)?.closest('.memory-entry').classList.add('over')
  };
  canvas.onclick=event=>{const name=orbit.hit(event),record=owner(name);if(record){filter.selected=record.id;filter.scroll=layout.getScroll();cleanHover();openEntry(record.id,record.pics.indexOf(name))}};
  function setPaused(on){paused=on;orbit.setPaused(on)}
@@ -2516,7 +2561,8 @@ function refresh(){
  const nextPos=(nextHeight-nextSize)*clamp(el.scrollTop/range);
  const changed=rail.hidden||changedBox||changedRange||nextHeight!==height||nextSize!==size||Math.abs(nextPos-pos)>.01||rail.classList.contains('pocket')!==mobile.matches;
  height=nextHeight;size=nextSize;pos=nextPos;
- const x=isList?rect.right+max(19,Math.min(26,innerWidth*.0127)):rect.right-(mobile.matches?9:17);
+ // Keep the full 30px drag target inside the left gutter, even at 851px.
+ const x=isList?rect.left-min(27,rect.left/2):list?rect.left+9:rect.right-(mobile.matches?9:17);
  rail.style.cssText='left:'+(x-15)+'px;top:'+(rect.top+inset)+'px;height:'+height+'px';
  rail.classList.toggle('pocket',mobile.matches);rail.hidden=false;
  rail.setAttribute('aria-controls',el.id);rail.tabIndex=mobile.matches?-1:0;

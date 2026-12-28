@@ -18,7 +18,12 @@ function createJournal({audio,bands,motion,openEntry,backToJournal,togglePause,o
  const day=value=>fmt(value,{day:'numeric',month:'long',year:'numeric'}).replace(' г.','');
  const monthName=value=>fmt(value+'-01',{month:'long',year:'numeric'});
  const layout=createSectionList(root,feed,true);
- const orbit=createMemoryOrbitController(canvas,media,audio,bands,motion,()=>{$('#memory-scene-failure').hidden=false});
+ const tip=$('#memory-tip');
+ function placeCaption({left,top,width,height}){
+  Object.assign(tip.style,{left:left+'px',top:top+'px',width:width+'px',height:height+'px'});
+  tip.hidden=false
+ }
+ const orbit=createMemoryOrbitController(canvas,media,audio,bands,motion,()=>{$('#memory-scene-failure').hidden=false},placeCaption);
  const element=(tag,className,text)=>{const node=document.createElement(tag);if(className)node.className=className;if(text!==undefined)node.textContent=text;return node};
  const bookmark='<svg aria-hidden="true" class="memory-icon" viewBox="0 0 24 24"><path d="M5 21V3H19V21L12 16Z"/></svg>';
  try {const stored=JSON.parse(localStorage.getItem(favoriteKey)||'[]');if(Array.isArray(stored))marked=new Set(stored.filter(id=>typeof id==='string'))}catch{}
@@ -71,17 +76,23 @@ function createJournal({audio,bands,motion,openEntry,backToJournal,togglePause,o
    const index=Array.from(feed.children).indexOf(entry),scroll=layout.getScroll();if(marked.has(record.id))marked.delete(record.id);else marked.add(record.id);saveMarks();render();layout.setScroll(scroll);const item=Array.from(feed.children).find(el=>el.dataset.id===record.id)||feed.children[Math.min(index,feed.children.length-1)];(item?.querySelector('.memory-mark')||$('#memory-saved')).focus({preventScroll:true});
   }
  };
- function cleanHover(){hover='';orbit.setHover('');canvas.style.cursor='';$('#memory-tip').hidden=true;$$('.memory-entry.over').forEach(el=>el.classList.remove('over'))}
+ function cleanHover(){hover='';orbit.setHover('');canvas.style.cursor='';tip.hidden=true;$$('.memory-entry.over').forEach(el=>el.classList.remove('over'))}
  function syncActivity(){const visible=active&&inView&&!root.querySelector('dialog[open]');orbit.setActive(active,visible);if(!visible)cleanHover()}
  function refreshVisibility(){const bounds=hero.getBoundingClientRect(),viewport=root.getBoundingClientRect();inView=active&&bounds.bottom>viewport.top&&bounds.top<viewport.bottom;syncActivity()}
  const observer=new IntersectionObserver(refreshVisibility,{root});observer.observe(hero);
- canvas.onpointerleave=cleanHover;
+ canvas.onpointerleave=canvas.onpointercancel=cleanHover;
  canvas.onpointermove=event=>{
-  if(event.pointerType==='touch'||!active)return;const name=orbit.hit(event);if(!name){if(hover)cleanHover();return}const record=owner(name);if(!record)return;
-  if(hover!==name){cleanHover();hover=name;orbit.setHover(name);canvas.style.cursor='pointer';const card=recordLink(record.id);if(card)card.closest('.memory-entry').classList.add('over');$('#memory-tip').textContent=record.title+'\n'+day(record.date);$('#memory-tip').hidden=false}
-  const tip=$('#memory-tip'),rect=canvas.getBoundingClientRect(),mobile=rect.width<=850,scale=Math.min((mobile?.996:.552)*rect.width/1000,rect.height/744),mid=rect.left+rect.width*(mobile?.5:.716),face=Math.abs(event.clientX-mid)<260*scale;
-  const x=face?mid-tip.offsetWidth/2:event.clientX+16,y=face?rect.top+rect.height*.5+151*scale:event.clientY-tip.offsetHeight-16;
-  tip.style.left=Math.max(8,Math.min(x,innerWidth-tip.offsetWidth-12))+'px';tip.style.top=Math.max(rect.top+4,Math.min(y,innerHeight-tip.offsetHeight-8))+'px';
+  if(event.pointerType==='touch'||!active)return;
+  const name=orbit.hit(event);
+  if(name===hover)return;
+  const record=owner(name);
+  if(!record){cleanHover();return}
+  $$('.memory-entry.over').forEach(el=>el.classList.remove('over'));
+  hover=name;
+  tip.querySelector('strong').textContent=record.title;
+  const time=tip.querySelector('time');time.dateTime=record.date;time.textContent=day(record.date);
+  orbit.setHover(name);canvas.style.cursor='pointer';
+  recordLink(record.id)?.closest('.memory-entry').classList.add('over')
  };
  canvas.onclick=event=>{const name=orbit.hit(event),record=owner(name);if(record){filter.selected=record.id;filter.scroll=layout.getScroll();cleanHover();openEntry(record.id,record.pics.indexOf(name))}};
  function setPaused(on){paused=on;orbit.setPaused(on)}

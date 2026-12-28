@@ -131,5 +131,170 @@ test('орбита: пауза появления, наведение замор
   await page.mouse.move(point.x,point.y);await page.clock.fastForward(80);const before=await page.evaluate(()=>window.orbitState);expect(before.hover).toBeTruthy();
   for(let i=0;i<16;i++)await page.clock.fastForward(80);const during=await page.evaluate(()=>window.orbitState);expect(during.angle).toBe(before.angle);expect(during.t).toBeGreaterThan(before.t);await expect(page.locator('#memory-tip')).toBeVisible();
   await page.mouse.move(1,1);await page.clock.fastForward(80);const after=await page.evaluate(()=>window.orbitState);expect(after.angle).not.toBe(during.angle);await expect(page.locator('#memory-tip')).toBeHidden();
+  expect(after.angle-during.angle).toBeCloseTo((after.t-during.t)*2*Math.PI/50,8);
+  await expect(page.locator('.memory-entry.over')).toHaveCount(0);
  }
 });
+
+function stillPoint(box,i){
+ const k=Math.min((box.width<=850?.996:.552)*box.width/1000,box.height/744);
+ const a=Math.PI/10+i*Math.PI/5,u=Math.sin(a),z=(u-.14)/(1-.14*u);
+ const x=427*Math.sqrt(1-.14**2)*Math.cos(a)/(1-.14*u);
+ return [box.x+box.width*(box.width<=850?.5:.716)+x*k,box.y+box.height/2+(-184+58*z-.018*x)*k];
+}
+
+test('подпись на снимке не закрывает клик и следует за карточкой',async({page,isMobile})=>{
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.goto(index+'#journal');await waitBook(page);
+ const canvas=page.locator('#memory-canvas'),tip=page.locator('#memory-tip');
+ const box=await canvas.boundingBox(),point=i=>stillPoint(box,i);
+ if(isMobile){
+  await page.touchscreen.tap(...point(2));await expect(tip).toBeHidden();
+  await expect(page.locator('#memory-reader-title')).toHaveText('Туман над озером');
+  return;
+ }
+ for(const [i,title,date] of [[2,'Туман над озером','18 ноября 2026'],[0,'На краю осени','2 ноября 2026'],[1,'Пока спят подъёмники','19 декабря 2026']]){
+  await page.mouse.move(2,2);
+  await page.mouse.move(...point(i));
+  await expect(tip.locator('strong')).toHaveText(title);
+  await expect(tip.locator('time')).toHaveText(date);
+  await expect(tip).toHaveCSS('pointer-events','none');
+  await expect(page.locator('.memory-entry.over')).toHaveCount(1);
+  const bounds=await tip.boundingBox(),[x,y]=point(i);
+  expect(Math.abs(bounds.x+bounds.width/2-x)).toBeLessThan(bounds.width/2);
+  expect(Math.abs(bounds.y+bounds.height/2-y)).toBeLessThan(2);
+  expect(bounds.x+bounds.width).toBeLessThanOrEqual(box.x+box.width);
+  expect(await tip.evaluate(el=>el.scrollHeight<=el.clientHeight&&el.scrollWidth<=el.clientWidth)).toBe(true);
+ }
+ const date=await tip.locator('time').boundingBox();
+ await page.mouse.click(date.x+date.width/2,date.y+date.height/2);
+ await expect(tip).toBeHidden();
+ await expect(page.locator('#memory-reader-title')).toHaveText('Пока спят подъёмники');
+ await expect(page.locator('.memory-position')).toHaveText('2 / 3');
+});
+
+test('быстрая смена снимков и открытие в альбомной ориентации',async({page,isMobile})=>{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.setViewportSize({width:844,height:390});
+  await page.goto(index+'#journal');
+  await waitBook(page);
+  const box=await page.locator('#memory-canvas').boundingBox();
+  // Use the two outermost visible prints and the central photo without waiting between moves.
+  const center=stillPoint(box,2);
+  const tip=page.locator('#memory-tip');
+  if(isMobile){
+    await page.touchscreen.tap(...center);
+  }else{
+    for(let i=0;i<8;i++){
+      await page.mouse.move(...stillPoint(box,i%2?4:0));
+      await expect(tip.locator('strong')).toHaveText(i%2?'Пока спят подъёмники':'На краю осени');
+      await page.mouse.move(...center);
+      await expect(tip.locator('strong')).toHaveText('Туман над озером');
+    }
+    await page.mouse.move(1,1);
+    await expect(tip).toBeHidden();
+    await expect(page.locator('.memory-entry.over')).toHaveCount(0);
+    await page.mouse.click(...center);
+  }
+  await expect(page.locator('#memory-reader-title')).toHaveText('Туман над озером');
+  await expect(tip).toBeHidden();
+});
+
+test('полный оборот: десять снимков, подписи и открытие выбранного кадра альбома',async({page,isMobile})=>{
+  test.setTimeout(60000);
+  const examples=require('../src/memory-examples.json');
+  const start=new Date('2026-01-01T00:00:00Z');
+  await page.clock.install({time:start});
+  await page.clock.pauseAt(new Date(+start+10000));
+  await page.goto(index);
+  // Observe the real projection without changing its angle, order or hit testing.
+  await page.evaluate(()=>{
+    const create=window.createOrbit;
+    window.createOrbit=(...args)=>{
+      const orbit=create(...args),paint=orbit.paint;
+      orbit.paint=(t,angle,hover,...rest)=>{
+        const tiles=paint(t,angle,hover,...rest);
+        window.front={angle,hover,tile:tiles.at(-1)};
+        return tiles;
+      };
+      return orbit;
+    };
+  });
+  await openJournal(page,isMobile);
+  await waitBook(page);
+  const advance=async ms=>{
+    for(;ms>0;ms-=80)await page.clock.fastForward(Math.min(80,ms));
+  };
+  await advance(2400);
+  const seen=new Set(),tip=page.locator('#memory-tip');
+  const initial=await page.evaluate(()=>window.front.angle);
+  for(let i=0;i<10;i++){
+    const {tile,angle}=await page.evaluate(()=>window.front);
+    expect((angle-initial+2*Math.PI)%(2*Math.PI)).toBeCloseTo(i*Math.PI/5,6);
+    expect(seen.has(tile.name)).toBe(false);
+    seen.add(tile.name);
+    const record=examples.find(r=>r.files.includes(tile.name+'.webp'));
+    const box=await page.locator('#memory-canvas').boundingBox();
+    const k=Math.min((box.width<=850?.996:.552)*box.width/1000,box.height/744);
+    const x=box.x+box.width*(box.width<=850?.5:.716)+tile.x*k,y=box.y+box.height/2+(tile.y-366)*k;
+    if(isMobile){
+      await page.touchscreen.tap(x,y);
+    }else{
+      await page.mouse.move(x,y);
+      await expect(tip.locator('strong')).toHaveText(record.title);
+      await expect(tip.locator('time')).toHaveAttribute('datetime',record.date);
+      await expect(page.locator('.memory-entry.over')).toHaveAttribute('data-id',record.id);
+      expect(await page.evaluate(()=>window.front.tile.skew)).toBe(0);
+      expect(await tip.evaluate(el=>el.scrollHeight<=el.clientHeight&&el.scrollWidth<=el.clientWidth)).toBe(true);
+      const label=await tip.locator(i%2?'time':'strong').boundingBox();
+      await page.mouse.click(label.x+label.width/2,label.y+label.height/2);
+      await page.mouse.move(1,1);
+    }
+    await expect(tip).toBeHidden();
+    await expect(page.locator('#memory-reader-title')).toHaveText(record.title);
+    expect(await page.locator('.memory-viewer img').evaluate((img,name)=>
+      img.src===JSON.parse(document.querySelector('#memory-media-data').textContent)[name],tile.name)).toBe(true);
+    await page.goBack();
+    await expect(page.locator('#journal')).toBeVisible();
+    await expect(tip).toBeHidden();
+    await page.clock.fastForward(40); // first frame establishes the new time origin
+    await advance(5000);
+  }
+  expect(seen.size).toBe(10);
+  expect(await page.evaluate(()=>window.front.angle)).toBeCloseTo(initial,6);
+});
+
+for(const height of [900,390]){
+  test(`850×900 ↔ 851×${height}: орбита не смещается с первого кадра`,async({page})=>{
+    await page.emulateMedia({reducedMotion:'reduce'});
+    await page.goto(index+'#journal');
+    await waitBook(page);
+    const journal=page.locator('#journal');
+    for(let i=0;i<4;i++){
+      await page.setViewportSize({width:850,height:900});
+      // Let the list restore its mobile scroll position before setting the test offset.
+      await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+      await journal.evaluate(el=>el.scrollTop=300);
+      await expect.poll(()=>journal.evaluate(el=>el.scrollTop)).toBe(300);
+      await journal.evaluate(el=>{
+        const canvas=el.querySelector('#memory-canvas');
+        const position=()=>[el.scrollTop,canvas.getBoundingClientRect().top-el.getBoundingClientRect().top];
+        // Capture the transient offset before ResizeObserver can correct it.
+        window.orbitResizeFrames=null;
+        window.addEventListener('resize',function measure(){
+          if(innerWidth!==851)return;
+          window.removeEventListener('resize',measure);
+          const resize=position();
+          requestAnimationFrame(()=>{
+            const first=position();
+            requestAnimationFrame(()=>{window.orbitResizeFrames={resize,first,settled:position()}});
+          });
+        });
+      });
+      await page.setViewportSize({width:851,height});
+      await page.waitForFunction(()=>window.orbitResizeFrames!==null);
+      expect(await page.evaluate(()=>window.orbitResizeFrames),`851×${height}, повтор ${i+1}`)
+        .toEqual({resize:[0,0],first:[0,0],settled:[0,0]});
+    }
+  });
+}

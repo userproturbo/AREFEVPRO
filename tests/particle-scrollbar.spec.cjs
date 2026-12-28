@@ -111,7 +111,7 @@ test('доступная прокрутка, колесо, направляющ�
 test('размеры, фильтрация, чтение и возврат обновляют один индикатор',async({page})=>{
   await page.context().setOffline(true);await page.emulateMedia({reducedMotion:'reduce'});
   await page.goto(index+'#journal');const rail=page.locator('#particle-scrollbar');
-  for(const [width,height] of [[320,568],[390,844],[768,1024],[850,900],[851,900],[1280,720],[1440,900],[1600,758],[1920,1080],[2048,970],[844,390]]){
+  for(const [width,height] of [[320,568],[390,844],[768,1024],[850,900],[851,900],[1280,720],[1440,900],[1600,758],[1920,1080],[2048,970],[2560,1440],[844,390]]){
     await page.setViewportSize({width,height});
     for(const [hash,rootId,list] of [['#journal','#journal','#memory-feed'],['#projects','#projects','#project-grid']]){
       await page.goto(index+hash);const root=page.locator(rootId),target=width<=850?root:page.locator(list);
@@ -120,7 +120,16 @@ test('размеры, фильтрация, чтение и возврат об�
       await expect(rail).toHaveCount(1);
       if(await rail.isVisible()){
         const box=await rail.boundingBox();expect(box.y).toBeGreaterThanOrEqual(0);expect(box.y+box.height).toBeLessThanOrEqual(height+1);
+        const column=await page.locator(list).boundingBox();
+        expect(box.x+box.width/2).toBeGreaterThan(0);
+        expect(box.x+box.width/2).toBeLessThan(column.x);
+        const center=width<=850?9:column.x-Math.min(27,column.x/2);
+        expect(Math.abs(box.x+box.width/2-center)).toBeLessThan(.1);
         if(width<=850)await expect(rail).toHaveCSS('pointer-events','none');
+        else{
+          expect(box.x).toBeGreaterThanOrEqual(0);
+          expect(box.x+box.width).toBeLessThan(column.x);
+        }
       }
     }
   }
@@ -137,6 +146,10 @@ test('размеры, фильтрация, чтение и возврат об�
   await page.setViewportSize({width:390,height:320});
   for(const [hash,id] of [['#projects/robot-fix','#project-detail'],['#journal/alps','#memory-reader'],['#about','#page']]){
     await page.goto(index+hash);const root=page.locator(id);await checkOverflow(page,root,root);
+    if(await rail.isVisible()){
+      const box=await rail.boundingBox();
+      expect(box.x+box.width/2).toBeCloseTo(390-9,1);
+    }
   }
   await page.goto(index);await expect(rail).toBeHidden();
 });

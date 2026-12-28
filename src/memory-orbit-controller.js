@@ -1,11 +1,16 @@
 'use strict';
 
 // Owns the sole animation clock for the V5 orbit. The rendering module itself stays clock-free.
-function createMemoryOrbitController(canvas,media,audio,bands,motion,onFailure){
+function createMemoryOrbitController(canvas,media,audio,bands,motion,onFailure,onCaption){
  let orbit=null,pending=false,disposed=false,failed=false,active=false,visible=false,paused=false,dirty=false;
  let t=0,angle=-.087965,hover='',picked=[],raf=0,previous=null,width=0,height=0,ratio=0;
  function canRun(){return orbit&&active&&visible&&!paused&&!motion.matches&&!document.hidden&&!disposed}
- function paint(){if(orbit&&width&&height){orbit.paint(t,angle,hover,picked,motion.matches);dirty=false}}
+ function paint(){
+  if(!orbit||!width||!height)return;
+  const items=orbit.paint(t,angle,hover,picked,motion.matches);
+  if(hover&&dirty)onCaption(items.at(-1).box);
+  dirty=false
+ }
  function resize(){
   if(!active||!orbit)return;const rect=canvas.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
   if(!rect.width||!rect.height)return;
@@ -35,12 +40,16 @@ function createMemoryOrbitController(canvas,media,audio,bands,motion,onFailure){
  function setActive(on,inView=on){
   if(active===on&&visible===inView)return;
   active=on;visible=inView;
-  if(!on||!inView){if((hover||picked.length)&&motion.matches&&!paused)dirty=true;hover='';picked=[]}
+  if(!on||!inView){if(hover||picked.length)dirty=true;hover='';picked=[]}
   if(on){if(orbit)resize();else start()}
   wake();
  }
  function setPaused(on){if(paused===on)return;paused=on;wake()}
- function setHover(name){if(hover===name)return;hover=name;if(active&&visible&&!paused&&motion.matches)paint()}
+ function setHover(name){
+  if(hover===name)return;
+  hover=name;dirty=true;
+  if(active&&visible)paint()
+ }
  function setPicked(names){picked=names||[];if(active&&visible&&!paused&&motion.matches)paint()}
  function hit(event){const rect=canvas.getBoundingClientRect();return orbit&&active&&width===rect.width&&height===rect.height?orbit.hit(event.clientX-rect.left,event.clientY-rect.top):''}
  function motionChanged(){if(motion.matches){t=3.2;angle=Math.PI/10;dirty=true;if(active)resize()}wake()}

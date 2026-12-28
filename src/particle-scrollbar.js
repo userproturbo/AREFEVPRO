@@ -185,7 +185,8 @@ function refresh(){
  const nextPos=(nextHeight-nextSize)*clamp(el.scrollTop/range);
  const changed=rail.hidden||changedBox||changedRange||nextHeight!==height||nextSize!==size||Math.abs(nextPos-pos)>.01||rail.classList.contains('pocket')!==mobile.matches;
  height=nextHeight;size=nextSize;pos=nextPos;
- const x=isList?rect.right+max(19,Math.min(26,innerWidth*.0127)):rect.right-(mobile.matches?9:17);
+ // Keep the full 30px drag target inside the left gutter, even at 851px.
+ const x=isList?rect.left-min(27,rect.left/2):list?rect.left+9:rect.right-(mobile.matches?9:17);
  rail.style.cssText='left:'+(x-15)+'px;top:'+(rect.top+inset)+'px;height:'+height+'px';
  rail.classList.toggle('pocket',mobile.matches);rail.hidden=false;
  rail.setAttribute('aria-controls',el.id);rail.tabIndex=mobile.matches?-1:0;
