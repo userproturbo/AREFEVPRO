@@ -1,6 +1,6 @@
 'use strict';
 
-// A single hand scene and a independently scrolling catalog.
+// Robot scene and independently scrolling catalog. Legacy DOM hooks are preserved.
 function createProjects({audio,bands,motion,openProject,backToCatalog}) {
  const $=selector=>document.querySelector(selector);
  const catalog=$('#projects'),detail=$('#project-detail'),title=$('#projects-title'),canvas=$('#hand-canvas');
@@ -55,7 +55,7 @@ function createProjects({audio,bands,motion,openProject,backToCatalog}) {
  $('#project-back').onclick=event=>{if(event.button||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;event.preventDefault();backToCatalog()};
  renderCards();
  function heroVisible(){const hero=catalog.querySelector('.projects-hero').getBoundingClientRect(),box=catalog.getBoundingClientRect();return active&&hero.bottom>box.top&&hero.top<box.bottom}
- function startHand(){if(hand||pending||failed||!heroVisible())return;pending=true;setTimeout(async()=>{pending=false;if(!heroVisible()||hand||failed)return;try{hand=createDigitalHand(canvas,{image,audio,bands,initialPaused:paused});await hand.loaded;if(hand)hand.setActive(heroVisible())}catch(error){failed=true;if(hand)hand.destroy();hand=null;const fallback=$('#hand-fallback');fallback.querySelector('img').src=image;fallback.hidden=false;canvas.hidden=true}},0)}
+ function startHand(){if(hand||pending||failed||!heroVisible())return;pending=true;setTimeout(async()=>{pending=false;if(!heroVisible()||hand||failed)return;try{hand=createAssemblyRobot(canvas,{image,audio,bands,initialPaused:paused});await hand.loaded;if(hand)hand.setActive(heroVisible())}catch(error){failed=true;if(hand)hand.destroy();hand=null;const fallback=$('#hand-fallback');fallback.querySelector('img').src=records.find(item=>item.id==='balancing-robot')?.cover||image;fallback.hidden=false;canvas.hidden=true}},0)}
  function syncHand(){if(hand)hand.setActive(heroVisible());else startHand()}
  const observer=new IntersectionObserver(syncHand,{root:catalog});observer.observe(catalog.querySelector('.projects-hero'));
  function getState(){const shown=[...cards.values()].filter(card=>!card.hidden),index=shown.indexOf(cards.get(selected));if(index>=0)rowIndex=index;return {category,query:search.value,searchOpen:!panel.hidden,scroll:active?layout.getScroll():scroll,selected,rowIndex}}
