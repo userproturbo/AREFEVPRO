@@ -20,7 +20,7 @@ async function imageDifference(first,second){
  let sum=0;for(let i=0;i<a.length;i++)sum+=Math.abs(a[i]-b[i]);
  return sum/a.length;
 }
-async function waitHand(page) {
+async function waitRobot(page) {
  await expect.poll(()=>page.locator('#hand-canvas').evaluate(canvas=>{
   const data=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
   for(let i=2;i<data.length;i+=40)if(data[i]>100)return true;
@@ -112,12 +112,12 @@ test('общая пауза, неподвижный первый вход, ск�
   window.drawCounts={'portrait-canvas':0,'hand-canvas':0};
   const original=CanvasRenderingContext2D.prototype.setTransform;
   CanvasRenderingContext2D.prototype.setTransform=function(...args){if(this.canvas.id in window.drawCounts)window.drawCounts[this.canvas.id]++;return original.apply(this,args)};
-  window.handLoads=0;const setter=Object.getOwnPropertyDescriptor(HTMLImageElement.prototype,'src');
-  Object.defineProperty(HTMLImageElement.prototype,'src',{...setter,set(value){if(value.startsWith('data:image/png;base64,')&&value.length>1000000)window.handLoads++;setter.set.call(this,value)}});
+  window.sceneImageLoads=0;const setter=Object.getOwnPropertyDescriptor(HTMLImageElement.prototype,'src');
+  Object.defineProperty(HTMLImageElement.prototype,'src',{...setter,set(value){if(value.startsWith('data:image/png;base64,')&&(value==='data:image/png;base64,'+document.getElementById('hand-image')?.textContent||value==='data:image/png;base64,'+document.getElementById('artwork')?.textContent))window.sceneImageLoads++;setter.set.call(this,value)}});
  });
  await page.goto(index);await expect.poll(()=>page.locator('#portrait-canvas').evaluate(c=>c.width)).toBeGreaterThan(300);
  await page.keyboard.press('p');const portrait=await pixels(page,'#portrait-canvas');
- await openCatalog(page,isMobile);await waitHand(page);
+ await openCatalog(page,isMobile);await waitRobot(page);
  const frozen=await pixels(page,'#hand-canvas');await page.waitForTimeout(300);expect(await pixels(page,'#hand-canvas')).toBe(frozen);
  await page.keyboard.press('Escape');expect(await pixels(page,'#portrait-canvas')).toBe(portrait);
  await openCatalog(page,isMobile);expect(await pixels(page,'#hand-canvas')).toBe(frozen);
@@ -136,16 +136,16 @@ test('общая пауза, неподвижный первый вход, ск�
   expect(await page.evaluate(()=>window.drawCounts['hand-canvas'])).toBe(left);
  }
  await expect(page.locator('audio')).toHaveCount(1);
- expect(await page.evaluate(()=>window.handLoads)).toBe(2);
+ expect(await page.evaluate(()=>window.sceneImageLoads)).toBe(2);
  await expect.poll(()=>page.locator('#song').evaluate(a=>a.currentTime)).toBeGreaterThan(start);
  await openCatalog(page,isMobile);const meter=()=>page.locator('.meter i').evaluateAll(nodes=>nodes.map(i=>i.style.transform));
  const first=await meter();await expect.poll(meter).not.toEqual(first);
  await page.keyboard.press('m');await expect(page.locator('#song')).toHaveJSProperty('paused',true);
 });
 
-test('контролируемый кадр руки, P, R и логотип',async({page,isMobile})=>{
+test('контролируемый кадр робота, P, R и логотип',async({page,isMobile})=>{
  await page.clock.install({time:new Date('2026-01-01T00:00:00Z')});
- await page.goto(index+'#projects');await waitHand(page);
+ await page.goto(index+'#projects');await waitRobot(page);
  await page.clock.pauseAt(new Date('2026-01-01T00:00:05Z'));
  const frame=await pixels(page,'#hand-canvas');
  await page.keyboard.press('p');expect(await pixels(page,'#hand-canvas')).toBe(frame);
@@ -160,7 +160,7 @@ test('контролируемый кадр руки, P, R и логотип',as
 test('reduced motion, быстрые переходы до загрузки и прямой вход',async({page,isMobile})=>{
  await page.emulateMedia({reducedMotion:'reduce'});await page.goto(index);
  await openCatalog(page,isMobile);await page.keyboard.press('Escape');await openCatalog(page,isMobile);
- await waitHand(page);const still=await pixels(page,'#hand-canvas');
+ await waitRobot(page);const still=await pixels(page,'#hand-canvas');
  await page.keyboard.press('p');await page.keyboard.press('r');await page.waitForTimeout(300);expect(await pixels(page,'#hand-canvas')).toBe(still);
  await page.keyboard.press('Escape');await openCatalog(page,isMobile);expect(await pixels(page,'#hand-canvas')).toBe(still);
  await page.emulateMedia({reducedMotion:'no-preference'});await expect.poll(()=>pixels(page,'#hand-canvas')).not.toBe(still);
@@ -174,8 +174,8 @@ test('reduced motion, быстрые переходы до загрузки и �
 
 test('V2: целые строки, независимая прокрутка и мобильный свайп',async({page,isMobile})=>{
  for(const [width,height] of [[320,568],[390,844],[768,1024],[850,900],[851,900],[1366,768],[1600,758],[2048,970]]){
-  await page.setViewportSize({width,height});await page.goto(index+'#projects');await waitHand(page);
-  // The hand's existing frame can be ready before ResizeObserver applies the new list geometry.
+  await page.setViewportSize({width,height});await page.goto(index+'#projects');await waitRobot(page);
+  // The robot's existing frame can be ready before ResizeObserver applies the new list geometry.
   await expect.poll(()=>page.locator('#projects').evaluate(el=>{
    const expected=sectionGeometry(el.clientWidth,el.clientHeight);
    return ['left','row','view'].every(key=>Math.abs(parseFloat(el.style.getPropertyValue('--section-'+key))-expected[key])<.001);
@@ -188,16 +188,16 @@ test('V2: целые строки, независимая прокрутка и 
  }
 });
 
-test('задержка загрузки руки, уход, реакция на касание и скрытая вкладка',async({page,isMobile})=>{
+test('задержка загрузки робота, уход, реакция на касание и скрытая вкладка',async({page,isMobile})=>{
  await page.addInitScript(()=>{
   const descriptor=Object.getOwnPropertyDescriptor(HTMLImageElement.prototype,'src');
   Object.defineProperty(HTMLImageElement.prototype,'src',{...descriptor,set(value){
-   if(value.startsWith('data:image/png;base64,')&&value.length>1500000&&value.length<2100000)setTimeout(()=>descriptor.set.call(this,value),400);
+   if(value==='data:image/png;base64,'+document.getElementById('hand-image')?.textContent)setTimeout(()=>descriptor.set.call(this,value),400);
    else descriptor.set.call(this,value);
   }});
  });
  await page.goto(index);await openCatalog(page,isMobile);await page.keyboard.press('Escape');
- await page.waitForTimeout(500);await openCatalog(page,isMobile);await waitHand(page);
+ await page.waitForTimeout(500);await openCatalog(page,isMobile);await waitRobot(page);
  await page.clock.install({time:new Date('2026-01-01T00:00:00Z')});
  await page.clock.pauseAt(new Date('2026-01-01T00:00:01Z'));
  for(let i=0;i<30;i++)await page.clock.fastForward(80);
@@ -211,11 +211,11 @@ test('задержка загрузки руки, уход, реакция на 
  await page.clock.fastForward(80);expect(await pixels(page,'#hand-canvas')).not.toBe(still);
 });
 
-test('при ошибке загрузки руки каталог остаётся доступен',async({page})=>{
+test('при ошибке загрузки робота каталог остаётся доступен',async({page})=>{
  await page.addInitScript(()=>{
   const descriptor=Object.getOwnPropertyDescriptor(HTMLImageElement.prototype,'src');
   Object.defineProperty(HTMLImageElement.prototype,'src',{...descriptor,set(value){
-   if(value.startsWith('data:image/png;base64,')&&value.length>1500000&&value.length<2100000)queueMicrotask(()=>this.dispatchEvent(new Event('error')));
+   if(value==='data:image/png;base64,'+document.getElementById('hand-image')?.textContent)queueMicrotask(()=>this.dispatchEvent(new Event('error')));
    else descriptor.set.call(this,value);
   }});
  });
@@ -224,12 +224,12 @@ test('при ошибке загрузки руки каталог остаёт�
  await expect(page.getByRole('heading',{name:'Robot Fix'})).toBeVisible();
 });
 
-test('импульс от указателя или касания отличается от обычного кадра руки',async({page,isMobile})=>{
+test('импульс от указателя или касания отличается от обычного кадра робота',async({page,isMobile})=>{
  const start=new Date('2026-01-01T00:00:00Z');
  await page.clock.install({time:start});await page.clock.pauseAt(new Date(start.getTime()+10000));
  async function sample(press){
   if(press)await page.reload();else await page.goto(index+'#projects');
-  await page.clock.fastForward(40);await waitHand(page);
+  await page.clock.fastForward(40);await waitRobot(page);
   for(let i=0;i<43;i++)await page.clock.fastForward(80);
   const before=await pixels(page,'#hand-canvas');
   if(press){
@@ -244,4 +244,53 @@ test('импульс от указателя или касания отлича�
  const baselineDifference=await imageDifference(reaction.before,control.before);
  expect(baselineDifference).toBeLessThan(.05);
  expect(await imageDifference(reaction.after,control.after)).toBeGreaterThan(Math.max(.05,baselineDifference*4));
+});
+
+test('3D-робот: WebGL собирает модель, поворачивает её и вращает колёса',async({page})=>{
+ const start=new Date('2026-01-01T00:00:00Z');
+ await page.clock.install({time:start});await page.clock.pauseAt(new Date(+start+10000));
+ await page.addInitScript(()=>{
+  const draw=WebGLRenderingContext.prototype.drawArrays;
+  WebGLRenderingContext.prototype.drawArrays=function(...args){
+   draw.apply(this,args);
+   if(args[0]===this.TRIANGLES)window.robotGL=this;
+  };
+ });
+ await page.goto(index+'#projects');await page.clock.fastForward(40);await waitRobot(page);
+ // Read linked shader uniforms, since the 2D background moves even without WebGL.
+ const pose=()=>page.evaluate(()=>{
+  const gl=window.robotGL;
+  if(!gl)throw Error('Нет отрисовки модели WebGL');
+  const program=gl.getParameter(gl.CURRENT_PROGRAM);
+  const read=name=>gl.getUniform(program,gl.getUniformLocation(program,name));
+  const [left,right,spin,lift]=read('motion');
+  return {left,right,spin,lift,yaw:read('view')[0]*180/Math.PI,error:gl.getError(),lost:gl.isContextLost()};
+ });
+ const first=await pose();
+ expect(first).toMatchObject({left:174,right:174,lift:149,error:0,lost:false});
+ expect(first.spin).toBeCloseTo(0);
+ expect(first.yaw).toBeCloseTo(-30);
+ for(let i=0;i<86;i++)await page.clock.fastForward(80);
+ const turned=await pose();
+ expect(turned).toMatchObject({left:0,right:0,lift:0,error:0,lost:false});
+ expect(turned.yaw).toBeCloseTo(31);
+ expect(turned.spin).toBeCloseTo(-61*Math.PI/180*344/218);
+});
+
+test('без WebGL видна собранная модель из встроенного PNG',async({page})=>{
+ await page.addInitScript(()=>{
+  const get=HTMLCanvasElement.prototype.getContext,draw=CanvasRenderingContext2D.prototype.drawImage;
+  HTMLCanvasElement.prototype.getContext=function(type,...args){
+   return type.startsWith('webgl')?null:get.call(this,type,...args);
+  };
+  CanvasRenderingContext2D.prototype.drawImage=function(image,...args){
+   draw.call(this,image,...args);
+   if(this.canvas.id==='hand-canvas'&&image instanceof HTMLImageElement){
+    window.robotPNG=image.naturalWidth>0&&image.src==='data:image/png;base64,'+document.getElementById('hand-image').textContent;
+   }
+  };
+ });
+ await page.goto(index+'#projects');await waitRobot(page);
+ expect(await page.evaluate(()=>window.robotPNG)).toBe(true);
+ await expect(cards(page)).toHaveCount(4);
 });

@@ -29,13 +29,13 @@ test('пересборка и обновление страницы без из�
     fs.writeFileSync(pulse, bytes);
     await expect(page.locator('#frequency')).toHaveJSProperty('textContent', bytes.toString('base64'));
 
-    const handSource = path.join(root, 'src/hand.js');
-    fs.appendFileSync(handSource, '\n// dev hand reload');
-    await expect.poll(async () => (await page.locator('#projects-code').textContent()).includes('// dev hand reload')).toBe(true);
-    const handImage = path.join(root, 'assets/hand.png');
-    const palm = fs.readFileSync(handImage);
-    fs.writeFileSync(handImage, Buffer.concat([palm, Buffer.from([0])]));
-    await expect(page.locator('#hand-image')).toHaveJSProperty('textContent', Buffer.concat([palm, Buffer.from([0])]).toString('base64'));
+    const robotSource = path.join(root, 'src/robot.js');
+    fs.appendFileSync(robotSource, '\n// dev robot reload');
+    await expect.poll(async () => (await page.locator('#projects-code').textContent()).includes('// dev robot reload')).toBe(true);
+    const robotImage = path.join(root, 'assets/robot.png');
+    const png = fs.readFileSync(robotImage);
+    fs.writeFileSync(robotImage, Buffer.concat([png, Buffer.from([0])]));
+    await expect(page.locator('#hand-image')).toHaveJSProperty('textContent', Buffer.concat([png, Buffer.from([0])]).toString('base64'));
 
     await page.goto(`http://127.0.0.1:${server.address().port}/?journalEditor=1#journal`);
     await expect(page.locator('#memory-title')).toBeVisible();

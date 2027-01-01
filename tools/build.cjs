@@ -31,8 +31,8 @@ function build(root = path.resolve(__dirname, '..'), { journalEditor = false, wr
     projectEditorHTML: journalEditor ? read('src/project-editor.html') : '',
     projectEditorCSS: journalEditor ? read('src/project-editor.css') : '',
     projectEditorScript: journalEditor ? '<script id="project-editor-code">' + read('src/project-editor-data.js') + '\n' + read('src/project-editor.js') + '</script>' : '',
-    hand: data('hand.png'),
-    handJS: read('src/hand.js'),
+    hand: data('robot.png'),
+    handJS: read('src/robot.js'),
     projectsJS: read('src/projects.js'),
     projectsData: JSON.stringify(JSON.parse(read('src/projects-data.json')).map(project => ({
       ...project, cover: 'data:image/webp;base64,' + data(project.cover)
