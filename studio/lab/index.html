@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Лаборатория · AREFEVPRO Studio</title>
+<link rel="stylesheet" href="./lab.css">
+<script type="module" src="./app.mjs"></script>
+</head>
+<body>
+<header><div class="wrap bar">
+<a href="../" id="back">Studio</a>
+<h1>Лаборатория</h1>
+<span id="saved" role="status">Загрузка…</span>
+<button id="data" data-do="data" disabled>Данные</button>
+</div></header>
+<div class="wrap">
+<div id="warning" hidden role="alert"></div>
+<nav aria-label="Лаборатория"></nav>
+<main></main>
+</div>
+<dialog aria-labelledby="heading"></dialog>
+<input type="file" id="file" accept=".json,application/json" hidden>
+<input type="file" id="snapshot" accept=".md,.json,text/markdown,application/json" hidden>
+<div id="toast" role="status" hidden></div>
+</body></html>
