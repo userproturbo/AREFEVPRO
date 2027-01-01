@@ -12,31 +12,216 @@
 .split-list-screen .section-query{position:absolute;top:100%;left:0;right:0;height:44px;display:flex;align-items:center;gap:.6em;border-bottom:2px solid #3263ff;background:#010614}
 .split-list-screen .section-query input{flex:1;background:transparent;color:#fff;border:0;outline:none;min-width:0;font:inherit;width:100%;padding:0 4px;margin:0;border-radius:0}
 .split-list-screen .section-query input::placeholder{color:#9baed4}.split-list-screen .section-query button{width:36px;height:100%;justify-content:center}
-.split-list-screen .section-list-wrap{position:relative}
-.split-list-screen .section-list{position:relative;height:var(--section-view);display:flex;flex-direction:column;gap:var(--section-gap);overflow:auto;overscroll-behavior-y:contain;scroll-snap-type:y mandatory;scrollbar-width:none;outline-offset:3px}
-.split-list-screen .section-list::-webkit-scrollbar{display:none}
-.split-list-screen .section-track{position:absolute;top:0;left:calc(-9px - min(27px,2.075vw));height:100%;width:18px;touch-action:none;cursor:pointer}
-.split-list-screen .section-track:before,.split-list-screen .section-thumb{content:'';position:absolute;left:8px;top:0;height:100%;width:3px;background:#122546;border-radius:4px}
-.split-list-screen .section-thumb{background:linear-gradient(#4086ff,#2959ff);box-shadow:0 0 9px #184eff66}
-.split-list-screen .section-track:hover .section-thumb{background:#75b9ff;width:5px;left:7px}
-.split-list-screen .section-card{flex:none;min-height:var(--section-row);position:relative;display:grid;grid-template-columns:var(--section-image) minmax(0,1fr);align-items:stretch;background:linear-gradient(112deg,#091932,#05132c 64%,#040c20);border-radius:var(--section-rad);scroll-snap-align:start;overflow:hidden;text-decoration:none;color:inherit;text-align:left}
-.split-list-screen .section-card:after{content:'';position:absolute;inset:0;border-radius:inherit;border:1px solid #234576;transition:.24s;pointer-events:none}
-.split-list-screen .section-cover{position:relative;overflow:hidden;min-height:var(--section-row)}
-.split-list-screen .section-cover img{display:block;width:100%;height:100%;position:absolute;inset:0;object-fit:cover;transition:transform .55s}
-.split-list-screen .section-copy{display:flex;flex-direction:column;justify-content:center;padding:9px var(--section-pad);min-width:0}
-.split-list-screen .section-meta{display:flex;align-items:center;font-size:var(--section-meta);line-height:1.2;color:#a5b6d4;gap:.68em;min-width:0}
-.split-list-screen .section-meta b{color:#75aeff}.split-list-screen .section-meta span{display:flex;align-items:center;gap:.68em;min-width:0}
-.split-list-screen .section-meta span:before{content:'';flex:none;background:#61779c;width:3px;height:3px;border-radius:50%}
-.split-list-screen .section-arrow{width:1.1em;height:1.1em;color:#90baff;margin-left:auto;transition:transform .25s;flex:none}
-.split-list-screen .section-name{display:block;font-weight:700;margin:calc(var(--section-pad)*.55) 0 calc(var(--section-pad)*.42);font-size:var(--section-title);line-height:1.1;color:white;overflow-wrap:anywhere}
-.split-list-screen .section-description{margin:0;color:#bac9e1;font-size:var(--section-detail);line-height:1.3;overflow-wrap:anywhere}
-.split-list-screen .section-card:focus-visible{outline-offset:-3px}
-.split-list-screen .section-card:hover:after,.split-list-screen .section-card:focus-visible:after{border-color:#438eff;box-shadow:inset 0 0 27px #116bff2c}
-.split-list-screen .section-card:hover .section-arrow,.split-list-screen .section-card:focus-visible .section-arrow{transform:translate(2px,-2px);color:white}
-.split-list-screen .section-card:hover img{transform:scale(1.035)}
-.split-list-screen .section-card:hover{background:linear-gradient(105deg,#071132,#0a2151)}
+.split-list-screen .section-list {
+ --action:clamp(23px,calc(var(--section-panel)*.195),42px);
+ --gutter:clamp(8px,calc(var(--section-left)*.027),28px);
+ position:relative; height:var(--section-view); display:flex; flex-direction:column;
+ gap:var(--section-gap); overflow:auto; overscroll-behavior-y:contain;
+ outline-offset:3px;
+}
+@media(min-width:851px) {
+ #project-grid,#memory-feed {scrollbar-width:none}
+ #project-grid::-webkit-scrollbar,#memory-feed::-webkit-scrollbar {display:none}
+}
+@media(max-width:850px) {
+ #projects,#journal {scrollbar-width:none}
+ #projects::-webkit-scrollbar,#journal::-webkit-scrollbar {display:none}
+}
+/* Both layers share a grid cell so the full cover belongs to the link. */
+.split-list-screen .section-card {
+ --overlap:calc(var(--section-image)*.44);
+ flex:none; position:relative; isolation:isolate; display:grid;
+ grid-template-columns:minmax(0,1fr); height:var(--section-row); align-items:center;
+ text-decoration:none; text-align:left; color:#f4fbff;
+}
+.split-list-screen .section-copy {
+ grid-area:1/1; position:relative; isolation:isolate; min-width:0;
+ margin-left:var(--overlap); height:var(--section-panel);
+ padding:calc(var(--section-panel)*.055) var(--gutter) calc(var(--section-panel)*.107)
+  calc(var(--section-image) - var(--overlap) + var(--gutter));
+ display:grid; grid-template-rows:auto auto minmax(0,1fr);
+ background:url("card-frame.svg") center/100% 100% no-repeat;
+}
+.split-list-screen .section-copy::before,.split-list-screen .section-copy::after {
+ content:""; position:absolute; inset:3% .95%; pointer-events:none; opacity:0;
+ border-radius:var(--section-rad); clip-path:polygon(0 0,95% 0,100% 16%,100% 100%,5% 100%,0 84%);
+}
+.split-list-screen .section-copy::before {
+ z-index:-1; transition:opacity .26s;
+ background:radial-gradient(ellipse at 10% 12%,#298ef933,transparent 58%),linear-gradient(112deg,#2268ff10,#067dfa12);
+ box-shadow:inset 0 0 2px 2px #8df9ff77,inset 0 0 22px #00caff33;
+}
+.split-list-screen .section-copy::after {
+ background:linear-gradient(111deg,transparent 33%,#c6f7ff18 47%,#d1ffff0c 54%,transparent 55%) no-repeat;
+ background-size:250% 100%;
+}
+.split-list-screen .section-cover {
+ grid-area:1/1; position:relative; z-index:1; width:var(--section-image); height:var(--section-row);
+ display:grid;place-items:center; isolation:isolate;
+}
+.split-list-screen .project-card .section-cover {overflow:hidden; border-radius:50%}
+.split-list-screen .section-cover img {
+ display:block; position:absolute; inset:4.5%; width:91%; height:91%;
+ border-radius:50%; object-fit:cover; transition:filter .25s;
+}
+.split-list-screen .section-cover::after {
+ content:""; position:absolute; inset:0; pointer-events:none;
+ background:url("card-orbit.svg") center/contain no-repeat; transition:filter .3s;
+}
+.split-list-screen .section-meta {
+ display:flex; align-items:center; font-size:var(--section-meta); color:#c6d9f5;
+ gap:.79em; min-width:0; line-height:1.2; min-height:var(--action);
+}
+.split-list-screen .section-meta b {
+ display:flex; align-items:center; color:#81d5f7; gap:.42em; font-weight:600; flex:none;
+}
+.split-list-screen .section-meta b svg {
+ width:1.36em; height:1.36em; stroke:currentColor; stroke-width:1.65;
+ stroke-linecap:round; stroke-linejoin:round; fill:none; flex:none;
+}
+.split-list-screen .section-meta span {
+ display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+ border-left:1px solid #6fa7ec82; padding-left:.79em; min-width:0;
+}
+.split-list-screen .section-arrow,.split-list-screen .memory-mark {
+ width:var(--action); height:var(--action); border-radius:50%; flex:none;
+ background:linear-gradient(150deg,#23529255,#0a265447); color:#98dbff;
+ border:1px solid #72b2f674; box-shadow:inset 0 0 9px #2584ff22;
+ transition:background .22s,box-shadow .22s,color .22s,border-color .22s;
+}
+.split-list-screen .section-arrow {margin-left:auto; padding:calc(var(--action)*.26)}
+.split-list-screen .section-name {
+ font-size:min(var(--section-title),calc(var(--section-left)*.044 + 1px));
+ font-weight:700; color:#fff; line-height:1.1; letter-spacing:-.021em;
+ margin:.12em 0 .17em; overflow-wrap:anywhere;
+ display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
+}
+.split-list-screen .section-description {
+ color:#cedff6; font-size:var(--section-detail); line-height:1.19; overflow-wrap:anywhere; margin:0;
+ display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;
+ align-self:start; max-height:round(down,100%,1lh); overflow:hidden;
+}
+.split-list-screen .section-card:focus-visible {outline:2px solid #8fffff;outline-offset:-2px;border-radius:var(--section-rad)}
+.split-list-screen :is(.section-card:focus-visible,.memory-entry.over .section-card,.memory-entry:focus-within .section-card) .section-copy::before {opacity:1}
+.split-list-screen .section-card:focus-visible .section-arrow,
+.split-list-screen .memory-mark:is(:focus-visible,[aria-pressed=true]){
+ background:#0064bd;color:white;box-shadow:0 0 12px #00cfff73;border-color:#94ffff;
+}
+@media(hover:hover) {
+ .split-list-screen .section-card:hover .section-copy::before {opacity:1}
+ .split-list-screen .section-card:hover .section-cover::after {filter:brightness(1.16)}
+ .split-list-screen .section-card:hover .section-arrow,.split-list-screen .memory-mark:hover {
+  background:#1b78cb8c; color:white; box-shadow:0 0 12px #00cfff73; border-color:#94ffff;
+ }
+}
+@media(hover:hover) and (prefers-reduced-motion:no-preference) {
+ .split-list-screen:not(.projects-inactive) .section-card:hover .section-copy::after {animation:card-reflection .75s ease-out both}
+ .paused .split-list-screen .section-card:hover .section-copy::after {animation-play-state:paused}
+}
+@keyframes card-reflection {
+ 0% {background-position:123% center;opacity:0}
+ 30%,65% {opacity:.85}
+ 100% {background-position:-25% center;opacity:0}
+}
 .split-list-screen .section-empty{padding:20px var(--section-pad);font-size:var(--section-detail)}
 .split-list-screen .section-empty button{color:#86bfff;min-height:44px}
-@media (min-width:851px) and (max-width:1010px){.split-list-screen .section-meta span{display:none}.split-list-screen .section-name{font-size:15px}.split-list-screen .section-description{font-size:12px}.split-list-screen .section-copy{padding-block:6px}}
-@media(max-width:850px){.split-list-screen{overflow:auto;scrollbar-width:thin;scrollbar-color:#2454cd transparent}.split-list-screen .section-scene{position:relative;inset:auto}.split-list-screen .section-rail{position:relative;left:0;top:auto;margin:0 auto 30px}.split-list-screen .section-list{height:auto;overflow:visible;scroll-snap-type:none}.split-list-screen .section-toolbar{position:sticky;top:0;background:#010614f5;z-index:3}.split-list-screen .section-track{display:none!important}.split-list-screen .section-card{scroll-margin-top:70px}.split-list-screen .section-query input{font-size:16px}.split-list-screen .section-card .section-meta span{display:none}}
-@media(prefers-reduced-motion:reduce){.split-list-screen .section-card:hover img{transform:none}}
+@media(max-width:850px) {
+ .split-list-screen .section-scene {position:relative;inset:auto}
+ .split-list-screen .section-rail {position:relative;left:0;top:auto;margin:0 auto 30px}
+ .split-list-screen .section-list {height:auto;overflow:visible}
+ .split-list-screen .section-toolbar {position:sticky;top:0;background:#010614f5;z-index:3}
+ .split-list-screen .section-card {scroll-margin-top:70px}
+ .split-list-screen .section-query input {font-size:16px}
+}
+@media (max-width:520px),(min-width:851px) and (max-width:1250px) {
+ .split-list-screen .section-meta {gap:.4em}
+ .split-list-screen .section-meta span {padding-left:.4em}
+ .split-list-screen .section-meta b {gap:.25em}
+ .split-list-screen .section-name {margin:.12em 0 .19em}
+ .split-list-screen .section-description {line-height:1.15}
+ .split-list-screen .memory-date {font-size:0}
+ .split-list-screen .memory-date::after {content:attr(data-compact);font-size:11px}
+}
+@media (max-width:410px),(min-width:851px) and (max-width:990px) {
+ .split-list-screen .project-card .section-meta span {white-space:normal;line-height:1.04}
+ .split-list-screen .section-meta b svg {width:1.1em;height:1.1em}
+}
+@media (min-width:1260px),(min-width:530px) and (max-width:850px) {
+ .split-list-screen .project-card .section-copy {padding-top:calc(var(--section-panel)*.076)}
+}
+@media (max-width:357px) {
+ .split-list-screen .project-card .section-meta {
+  display:grid; grid-template-columns:minmax(0,1fr) auto; gap:0 3px;
+ }
+ .split-list-screen .project-card .section-meta span {
+  border:0; padding:0; white-space:nowrap; line-height:1.15;
+ }
+ .split-list-screen .project-card .section-arrow {grid-area:1/2/3/3}
+}
+@media(forced-colors:active) {
+ .split-list-screen .section-card {outline:1px solid CanvasText;outline-offset:-1px}
+ .split-list-screen .section-card:focus-visible {outline:3px solid Highlight;outline-offset:-3px}
+}
+
+/* Each path uses local viewBox units. Delays stagger the signals across cards. */
+.split-list-screen .section-list {--shift:-1.1s}
+.split-list-screen :is(.project-card,.memory-entry):nth-child(3n+2) {--shift:-3.6s}
+.split-list-screen :is(.project-card,.memory-entry):nth-child(3n) {--shift:-5.2s}
+.split-list-screen :is(.card-signal,.card-viewfinder) {
+ position:absolute; inset:0; width:100%; height:100%; pointer-events:none; overflow:hidden;
+ fill:none; stroke-linecap:round;
+}
+/* Restrict repainting to the signal strip (272 174 340 20 in the 640 × 200 frame). */
+.split-list-screen .section-card .card-signal {
+ inset:87% auto auto 42.5%; width:53.125%; height:10%;
+}
+.card-signal .card-beacon {fill:#63cfff;opacity:.38}
+.card-signal :is(.card-trail,.card-spark),.card-viewfinder .card-sweep {opacity:0}
+@media (prefers-reduced-motion:no-preference) {
+ .split-list-screen :is(.card-signal,.card-viewfinder) {transform:translateZ(0)}
+ .split-list-screen .project-card .section-cover::after {
+  animation:card-orbit 24s linear var(--shift) infinite;
+ }
+ .split-list-screen .card-signal :is(.card-trail,.card-spark) {
+  stroke:#9ef5ff; stroke-dasharray:13 500; stroke-width:1.75; opacity:.87;
+  animation:card-packet 6s linear var(--shift) infinite;
+ }
+ .split-list-screen .card-signal .card-trail {
+  stroke:#308cff; stroke-width:3.3;stroke-dasharray:43 500;opacity:.47;
+  animation-name:card-tail;
+ }
+ .card-beacon {animation:card-blink 6s ease-in-out var(--shift) infinite}
+ .card-beacon:nth-last-child(2) {animation-delay:calc(var(--shift) + .17s)}
+ .card-beacon:last-child {animation-delay:calc(var(--shift) + .34s)}
+ .card-viewfinder .card-sweep {
+  stroke:#88efff;stroke-dasharray:39 321;stroke-width:2.1;opacity:.82;
+  animation:card-lens 6s linear var(--shift) infinite;
+ }
+ #journal .section-cover.quote::before {
+  animation:card-echo 6s ease-in-out var(--shift) infinite;
+ }
+}
+@keyframes card-orbit {to {transform:rotate(1turn)}}
+@keyframes card-lens {from {stroke-dashoffset:0}to {stroke-dashoffset:-360}}
+@keyframes card-packet {
+ 0% {stroke-dashoffset:50}
+ 72%,100% {stroke-dashoffset:-314}
+}
+@keyframes card-blink {
+ 0%,62%,88%,100% {opacity:.33}
+ 71% {opacity:1;fill:#b0faff}
+}
+@keyframes card-echo {
+ 0%,100% {opacity:.5;transform:scale(1)}
+ 50% {opacity:1;transform:scale(1.16)}
+}
+body:is(.paused,.background-tab) .split-list-screen .section-card :is(.card-signal,.card-viewfinder) path,
+body:is(.paused,.background-tab) .split-list-screen .section-card .section-cover::after,
+body:is(.paused,.background-tab) #journal .section-cover.quote::before,
+body:is(.paused,.background-tab) .split-list-screen .section-card:hover .section-copy::after {
+ animation-play-state:paused;
+}
+@keyframes card-tail {
+ 0% {stroke-dashoffset:80}
+ 78%,100% {stroke-dashoffset:-314}
+}

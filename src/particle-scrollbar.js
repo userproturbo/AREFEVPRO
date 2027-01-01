@@ -111,7 +111,7 @@ let path=[],phase=0;
 const forced=matchMedia('(forced-colors: active)'),listeners=new AbortController();
 const options={signal:listeners.signal};
 const paused=()=>motion.matches||document.body.classList.contains('paused')||document.hidden;
-const scene=()=>['#journal','#projects','#memory-reader','#project-detail','#page'].map($).find(x=>x&&!x.hidden);
+const scene=()=>['#memory-reader','#project-detail','#page'].map($).find(x=>x&&!x.hidden);
 function resetFlow(){cancelAnimationFrame(run);run=0;path=[];boost=0;phase=0}
 // Sample the last 680 ms by time so the trail also works with sparse wheel events.
 function historyLine(now){
@@ -155,38 +155,49 @@ function onScroll(){
  }
  if(!run||paused())render()
 }
-function cancelDrag(snap=false){
+function cancelDrag(){
  if(!drag)return;
- const {box,id,old}=drag;drag=null;
- box.style.scrollSnapType=old;rail.classList.remove('drag');
+ const {id}=drag;
+ drag=null;
+ rail.classList.remove('drag');
  if(rail.hasPointerCapture(id))rail.releasePointerCapture(id);
- if(snap&&box.classList.contains('section-list')){
-  const rows=Array.from(box.children).filter(el=>!el.hidden);
-  if(rows.length){const nearest=rows.reduce((a,b)=>Math.abs(a.offsetTop-box.scrollTop)<Math.abs(b.offsetTop-box.scrollTop)?a:b);box.scrollTop=nearest.offsetTop}
- }
  render()
+}
+function detach(){
+ rail.hidden=true;
+ rail.tabIndex=-1;
+ rail.removeAttribute('aria-controls');
+ cancelDrag();
+ scrollBox?.removeEventListener('scroll',onScroll);
+ scrollBox=null;
+ over=false;
+ range=0;
+ resetFlow();
 }
 function refresh(){
  revision=0;
- const root=scene(),list=root?.querySelector('.section-list');
- const el=root&&(!mobile.matches&&list?list:root),changedBox=scrollBox!==el;
- if(changedBox){cancelDrag();scrollBox?.removeEventListener('scroll',onScroll);scrollBox=el;scrollBox?.addEventListener('scroll',onScroll,{passive:true});over=false;resetFlow()}
- const nextRange=el?el.scrollHeight-el.clientHeight:0,changedRange=nextRange!==range;
+ const el=scene();
+ if(!el||forced.matches){detach();return}
+ const changedBox=scrollBox!==el;
+ if(changedBox){
+  detach();
+  scrollBox=el;
+  el.addEventListener('scroll',onScroll,{passive:true});
+ }
+ const nextRange=el.scrollHeight-el.clientHeight,changedRange=nextRange!==range;
  if(changedRange){cancelDrag();resetFlow()}
  range=nextRange;
- if(!el||!el.clientHeight||range<2||el.closest('[hidden]')||forced.matches){
+ if(!el.clientHeight||range<2){
   rail.hidden=true;cancelDrag();resetFlow();return
  }
- const rect=el.getBoundingClientRect(),isList=!!list&&!mobile.matches;
- const inset=isList?0:12;
+ const rect=el.getBoundingClientRect(),inset=12;
  const nextHeight=Math.max(1,Math.round(rect.height-inset*2));
  const nextSize=min(nextHeight*.95,max(min(44,nextHeight*.45),nextHeight*el.clientHeight/el.scrollHeight));
  if(nextHeight!==height||nextSize!==size){cancelDrag();resetFlow()}
  const nextPos=(nextHeight-nextSize)*clamp(el.scrollTop/range);
  const changed=rail.hidden||changedBox||changedRange||nextHeight!==height||nextSize!==size||Math.abs(nextPos-pos)>.01||rail.classList.contains('pocket')!==mobile.matches;
  height=nextHeight;size=nextSize;pos=nextPos;
- // Keep the full 30px drag target inside the left gutter, even at 851px.
- const x=isList?rect.left-min(27,rect.left/2):list?rect.left+9:rect.right-(mobile.matches?9:17);
+ const x=rect.right-(mobile.matches?9:17);
  rail.style.cssText='left:'+(x-15)+'px;top:'+(rect.top+inset)+'px;height:'+height+'px';
  rail.classList.toggle('pocket',mobile.matches);rail.hidden=false;
  rail.setAttribute('aria-controls',el.id);rail.tabIndex=mobile.matches?-1:0;
@@ -195,10 +206,14 @@ function refresh(){
 }
 function schedule(){if(!document.hidden&&!revision)revision=requestAnimationFrame(refresh)}
 const ro=new ResizeObserver(schedule);
-document.querySelectorAll('main, .section-list,.section-list-wrap,.section-rail,.memory-reader-inner,.project-detail-inner,#ap,.ap-body,#page,#about,.split-list-screen,.section-toolbar').forEach(e=>ro.observe(e));
-const changes=new MutationObserver(records=>{
- // The fallback thumb updates its hidden flag on ordinary scroll events; it does not change geometry.
- if(records.some(record=>!record.target.closest('.section-track')))schedule()
+document.querySelectorAll('main,.memory-reader-inner,.project-detail-inner,#ap,.ap-body,#page,#about').forEach(e=>ro.observe(e));
+const changes=new MutationObserver(()=>{
+ // Release a captured pointer before the next paint when navigating back to a list.
+ if(!scene()){
+  cancelAnimationFrame(revision);
+  revision=0;
+  if(scrollBox)detach();
+ }else schedule();
 });
 changes.observe($('main'),{subtree:true,attributes:true,attributeFilter:['hidden','open'],childList:true});
 let wasPaused=paused();
@@ -224,10 +239,10 @@ rail.setAttribute('role','scrollbar');rail.setAttribute('aria-label','Прокр
 rail.onpointerdown=e=>{
  if(e.button||!scrollBox||drag||mobile.matches)return;e.preventDefault();
  const local=e.clientY-rail.getBoundingClientRect().top;
- drag={id:e.pointerId,box:scrollBox,dy:local>=pos&&local<=pos+size?local-pos:size/2,old:scrollBox.style.scrollSnapType};
- rail.setPointerCapture(e.pointerId);rail.classList.add('drag');scrollBox.style.scrollSnapType='none';dragMove(e)
+ drag={id:e.pointerId,box:scrollBox,dy:local>=pos&&local<=pos+size?local-pos:size/2};
+ rail.setPointerCapture(e.pointerId);rail.classList.add('drag');dragMove(e)
 };
-rail.onpointermove=dragMove;rail.onpointerup=rail.onpointercancel=rail.onlostpointercapture=()=>cancelDrag(true);
+rail.onpointermove=dragMove;rail.onpointerup=rail.onpointercancel=rail.onlostpointercapture=()=>cancelDrag();
 rail.onpointerenter=()=>{over=true;render()};rail.onpointerleave=()=>{over=false;render()};
 rail.addEventListener('wheel',e=>{
  if(!scrollBox||e.ctrlKey||!e.deltaY||mobile.matches)return;
@@ -236,8 +251,7 @@ rail.addEventListener('wheel',e=>{
 },{passive:false,signal:options.signal});
 rail.addEventListener('keydown',e=>{
  if(!scrollBox||mobile.matches||e.ctrlKey||e.altKey||e.metaKey)return;
- const step=scrollBox.classList.contains('section-list')?scrollBox.querySelector(':scope > :not([hidden])')?.getBoundingClientRect().height||40:40;
- const delta={ArrowDown:step,ArrowUp:-step,PageDown:scrollBox.clientHeight,PageUp:-scrollBox.clientHeight,Home:-range,End:range}[e.key];
+ const delta={ArrowDown:40,ArrowUp:-40,PageDown:scrollBox.clientHeight,PageUp:-scrollBox.clientHeight,Home:-range,End:range}[e.key];
  if(delta===undefined)return;e.preventDefault();scrollBox.scrollBy({top:delta,behavior:'instant'})
 },options);
 function visibilityChanged(){if(document.hidden){cancelAnimationFrame(revision);revision=0;cancelDrag();resetFlow()}motionChanged();schedule()}

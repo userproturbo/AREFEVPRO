@@ -4,7 +4,6 @@
 #hand-fallback img{width:58%;object-fit:contain;mix-blend-mode:screen}#hand-fallback span{color:#93b6e9;font-size:13px;margin:0 3vw}
 #project-search::-webkit-search-cancel-button{display:none}
 #projects-title{outline:none}
-#projects .project-card .section-description{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 #project-pulse{position:absolute;pointer-events:none;left:41.9%;top:0;width:27%;height:100%;overflow:visible}
 #project-pulse path{fill:none;stroke:#8bd8ff;stroke-width:1.6;stroke-linecap:round;stroke-dasharray:12 110;stroke-dashoffset:13;filter:drop-shadow(0 0 4px #3489ff);opacity:0}
 #project-pulse path.flash{animation:project-v2-flash .85s ease-in-out both}

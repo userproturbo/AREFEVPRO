@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200" fill="none">
+ <defs>
+  <linearGradient id="rim" x1=".26" y1="0" x2=".55" y2="1">
+   <stop stop-color="#4f86e9"/><stop offset=".23" stop-color="#67ecff"/>
+   <stop offset=".47" stop-color="#4c91f8"/><stop offset=".8" stop-color="#67ecff"/><stop offset="1" stop-color="#4f86e9"/>
+  </linearGradient>
+  <radialGradient id="halo">
+   <stop offset=".86" stop-color="#084aff" stop-opacity="0"/><stop offset=".917" stop-color="#33c9ff" stop-opacity=".32"/>
+   <stop offset="1" stop-color="#0b7fff" stop-opacity="0"/>
+  </radialGradient>
+ </defs>
+ <circle cx="100" cy="100" r="100" fill="url(#halo)"/>
+ <circle cx="100" cy="100" r="91" stroke="url(#rim)" stroke-width="1.4" opacity=".82"/>
+ <circle cx="100" cy="100" r="94" stroke="#549eff" opacity=".68" stroke-width="2" stroke-dasharray=".9 5.2523"/>
+ <g transform="rotate(-26 100 100)">
+  <circle cx="100" cy="100" r="97" stroke="url(#rim)" opacity=".8" stroke-width="1.5" stroke-dasharray="48 6 14 9 44 31.367"/>
+  <circle cx="100" cy="100" r="94" stroke="#83e9ff" stroke-width="2.2" stroke-dasharray="31 264.3097"/>
+  <path d="M1 96L6 100L1 104ZM199 96L194 100L199 104Z" fill="#b3f5ff"/>
+ </g>
+</svg>
