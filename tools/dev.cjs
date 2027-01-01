@@ -3,6 +3,10 @@ const http = require('node:http');
 const path = require('node:path');
 const { randomUUID } = require('node:crypto');
 const build = require('./build.cjs');
+const labFiles = new Map([
+  ['index.html','text/html'], ['lab.css','text/css'],
+  ...['app','model','storage','art','board'].map(name=>[name+'.mjs','text/javascript'])
+]);
 
 // The combined configuration supplies origins from the actual listening ports. Standalone dev remains unchanged.
 function createDevServer(root, { journalEditor = false, local = null } = {}) {
@@ -65,7 +69,17 @@ function createDevServer(root, { journalEditor = false, local = null } = {}) {
       } else if (local?.config && journalEditor && request.method === 'GET' && (route === '/studio/' || route === '/studio')) {
         const {buildStudio}=require('./studio-build.cjs');
         response.setHeader('Content-Type','text/html; charset=utf-8');
-        response.end(buildStudio(root,{config:local.apiProxy?{...local.config,notesMode:'database'}:local.config,write:false}));
+        response.end(buildStudio(root,{config:local.apiProxy?{...local.config,notesMode:'database'}:local.config,write:false,withLab:true}));
+      } else if (local?.config && journalEditor && request.method === 'GET' && (route === '/studio/lab' || route.startsWith('/studio/lab/'))) {
+        if (request.headers.host !== new URL(local.config.author).host) return response.writeHead(403).end();
+        if (route === '/studio/lab') return response.writeHead(302,{Location:'/studio/lab/'}).end();
+        const name = route.slice('/studio/lab/'.length) || 'index.html';
+        if (!labFiles.has(name)) return response.writeHead(404).end();
+        response.setHeader('Content-Security-Policy', "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
+        response.setHeader('X-Content-Type-Options','nosniff');
+        response.setHeader('Cross-Origin-Resource-Policy','same-origin');
+        response.setHeader('Content-Type',labFiles.get(name)+'; charset=utf-8');
+        response.end(fs.readFileSync(path.join(root,'studio','lab',name)));
       } else if (local?.config && journalEditor && request.method === 'GET' && route === '/__studio-health') {
         response.setHeader('Access-Control-Allow-Origin',local.config.site);
         const {buildStudio}=require('./studio-build.cjs');

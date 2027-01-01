@@ -31,13 +31,15 @@ const icons={expand:'M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6',shrink:'M9 3v6H3m12-6v6
  settings:'M9 4l1-2h4l1 2 3 1 2 0 2 4-2 2v2l2 2-2 4-2-1-3 2-1 2h-4l-1-2-3-2-2 1-2-4 2-2v-2L2 9l2-4 2 0zM15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0'};
 const svg=k=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+icons[k]+'"/></svg>';
 const menuItems={home:'Сегодня',inbox:'Входящие',mail:'Почта',tasks:'Задачи',calendar:'Календарь',folder:'Проекты',book:'Журнал',stack:'База знаний',file:'Файлы',spark:'AI-помощник'};
+const extraLink=$('#links a');
 for(let [k,name] of Object.entries(menuItems)){
+ if(k==='book'&&extraLink)$('#links').append(extraLink);
  if(k==='folder'||k==='spark')el('hr','',$('#links'));
  let b=el('button',name,$('#links'),k==='home'?'active':'');b.dataset.panel=k;
  let i=el('i');i.dataset.icon=k;b.prepend(i);
  if(k==='inbox'||k==='mail')el('span','',b,'count').id='count-'+k
 }
-all('[data-icon]').forEach(i=>i.innerHTML=svg(i.dataset.icon));
+all('[data-icon]').forEach(i=>{if(icons[i.dataset.icon])i.innerHTML=svg(i.dataset.icon)});
 const day=new Date(),h=day.getHours(),stamp=day.toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'});
 $('#date').textContent=stamp[0].toUpperCase()+stamp.slice(1);
 $('#greet').firstChild.textContent=(h<5?'Доброй ночи':h<12?'Доброе утро':h<18?'Добрый день':'Добрый вечер')+', ';
