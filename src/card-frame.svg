@@ -1,0 +1,44 @@
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" width="640" height="200" viewBox="0 0 640 200" preserveAspectRatio="none" fill="none">
+ <defs>
+  <path id="panel" d="M25 5H603Q610 5 615 10L630 25Q635 30 635 37V175Q635 195 615 195H37Q30 195 25 190L10 175Q5 170 5 163V25Q5 5 25 5Z"/>
+  <clipPath id="window"><use xlink:href="#panel"/></clipPath>
+  <linearGradient id="glass" x2=".82" y2="1">
+   <stop stop-color="#234374" stop-opacity=".70"/><stop offset=".26" stop-color="#0d254c" stop-opacity=".66"/>
+   <stop offset=".65" stop-color="#091938" stop-opacity=".64"/><stop offset="1" stop-color="#05142d" stop-opacity=".65"/>
+  </linearGradient>
+  <linearGradient id="edge" x1="0" y1="0" x2="1" y2=".34">
+   <stop stop-color="#efffff"/><stop offset=".09" stop-color="#87efff"/><stop offset=".25" stop-color="#3d93ff"/>
+   <stop offset=".54" stop-color="#315ca9"/><stop offset=".78" stop-color="#528aff"/><stop offset=".95" stop-color="#befcff"/><stop offset="1" stop-color="#34c6ff"/>
+  </linearGradient>
+  <linearGradient id="lip" x2=".68" y2="1">
+   <stop stop-color="#eaffff"/><stop offset=".17" stop-color="#6599ff" stop-opacity=".53"/><stop offset=".63" stop-color="#1274ff" stop-opacity=".1"/><stop offset=".91" stop-color="#2aaaff" stop-opacity=".44"/><stop offset="1" stop-color="#97ffff"/>
+  </linearGradient>
+  <linearGradient id="reflection" x1=".12" y1="0" x2=".84" y2=".22">
+   <stop stop-color="#ddfaff" stop-opacity=".25"/><stop offset=".37" stop-color="#afdeff" stop-opacity=".08"/><stop offset=".58" stop-color="#a8d7ff" stop-opacity=".02"/><stop offset=".97" stop-color="#bffbff" stop-opacity=".12"/>
+  </linearGradient>
+  <radialGradient id="aura">
+   <stop stop-color="#24edff" stop-opacity=".16"/><stop offset=".4" stop-color="#0f99ff" stop-opacity=".055"/><stop offset="1" stop-color="#066aff" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="flare">
+   <stop stop-color="white"/><stop offset=".12" stop-color="#acffff"/><stop offset=".36" stop-color="#4deaff" stop-opacity=".65"/><stop offset="1" stop-color="#3084ff" stop-opacity="0"/>
+  </radialGradient>
+  <pattern id="grid" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".7" fill="#68cfff" opacity=".3"/></pattern>
+ </defs>
+ <use xlink:href="#panel" stroke="#286bff" opacity=".04" stroke-width="7"/>
+ <use xlink:href="#panel" fill="url(#glass)" stroke="#378dff" stroke-width="5" stroke-opacity=".09"/>
+ <g clip-path="url(#window)">
+  <ellipse cx="70" cy="5" rx="211" ry="136" fill="url(#aura)"/>
+  <ellipse cx="561" cy="205" rx="235" ry="65" fill="url(#aura)"/>
+  <ellipse cx="644" cy="163" rx="50" ry="109" fill="url(#aura)" opacity=".33"/>
+  <path d="M0 0H510L442 52Q425 65 401 65L0 123Z" fill="url(#reflection)" opacity=".27"/>
+  <path d="M0 0H227L189 35H0ZM0 129H198L132 200H0ZM492 194L540 149H640V200Z" fill="url(#grid)" opacity=".33"/>
+  <use xlink:href="#panel" stroke="url(#lip)" stroke-width="6" opacity=".16"/>
+  <use xlink:href="#panel" stroke="url(#lip)" stroke-width="2.5" opacity=".34"/>
+ </g>
+ <use xlink:href="#panel" stroke="url(#edge)" stroke-width="1.2" opacity=".54"/>
+ <path d="M12 72V26Q12 12 26 12H76M564 188H615Q628 188 628 174V126M558 11H604Q608 11 611 14L626 29M90 189H37L12 164" stroke="#86dfff" stroke-width=".85" opacity=".33"/>
+ <path d="M5 64V26Q5 5 25 5H90M553 195H615Q635 195 635 175V147M608 6L634 32M6 169L31 194" stroke="#bafcff" stroke-linecap="round" stroke-width="1.3" opacity=".57"/>
+ <ellipse cx="81" cy="5" rx="64" ry="4.8" fill="url(#flare)" opacity=".42"/>
+ <ellipse cx="558" cy="195" rx="62" ry="4.6" fill="url(#flare)" opacity=".42"/>
+ <path d="M276 188H466L473 181H578" stroke="#4089e6" stroke-width="1" opacity=".38"/>
+</svg>

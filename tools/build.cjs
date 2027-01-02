@@ -6,6 +6,10 @@ function build(root = path.resolve(__dirname, '..'), { journalEditor = false, wr
   const read = file => fs.readFileSync(path.join(root, file), 'utf8').trim();
   const data = file => fs.readFileSync(path.join(root, 'assets', file)).toString('base64');
 
+  // Use only the bundled artwork. No extra files are needed when opening index.html offline.
+  const cardStyles = file => read(file).replace(/url\("(card-(?:frame|orbit|photo)\.svg)"\)/g, (_, name) =>
+    'url("data:image/svg+xml;base64,' + Buffer.from(read('src/' + name)).toString('base64') + '")');
+
   const journalTags = {
     memoryTitle: read('src/memory-title.svg'),
     journalEditorButton: journalEditor ? '<button id="memory-new" class="memory-primary" aria-label="Новая запись" title="Новая запись"><span>Новая запись</span><b aria-hidden="true">+</b></button>' : '',
@@ -19,7 +23,7 @@ function build(root = path.resolve(__dirname, '..'), { journalEditor = false, wr
   const tags = {
     logo: read('assets/AREFEVPRO.svg')
       .replace('width="1070" height="138"', ''),
-    sectionListCSS: read('src/section-list.css'),
+    sectionListCSS: cardStyles('src/section-list.css'),
     sectionListJS: read('src/section-list.js'),
     particleScrollbar: read('src/particle-scrollbar.js'),
     projectsCSS: read('src/projects.css'),
@@ -38,7 +42,7 @@ function build(root = path.resolve(__dirname, '..'), { journalEditor = false, wr
       ...project, cover: 'data:image/webp;base64,' + data(project.cover)
     }))).replace(/</g, '\\u003c'),
     journalHTML,
-    journalCSS: read('src/journal.css'),
+    journalCSS: cardStyles('src/journal.css'),
     memoryOrbit: read('src/memory-orbit.js'),
     memoryController: read('src/memory-orbit-controller.js'),
     journalJS: read('src/journal.js'),

@@ -43,10 +43,14 @@ function createJournal({audio,bands,motion,openEntry,backToJournal,togglePause,o
   const card=element('a','memory-card section-card');card.href='#journal/'+encodeURIComponent(record.id);card.dataset.action='open';card.setAttribute('aria-label',record.title);
   const cover=element('div','section-cover'),file=record.files[0];
   if(file&&record.type!=='Видео'){const image=element('img',record.id==='alps'?'mountain':'');image.alt=record.alt?.[0]||record.title;feedImage(file,image);cover.append(image)}
-  else if(record.type==='Видео'){cover.classList.add('memory-video-cover');cover.textContent='▶ Видео'}
+  else if(record.type==='Видео'){
+   cover.classList.add('memory-video-cover');
+   cover.innerHTML='<svg class="memory-play" aria-hidden="true" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#061c4288"/><path d="M19 14L34 24L19 34Z" stroke-linejoin="round"/></svg>';
+  }
   else{cover.classList.add('quote');cover.textContent='“';cover.setAttribute('aria-hidden','true')}
-  const copy=element('div','section-copy'),meta=element('div','section-meta');meta.append(element('b','',kinds[record.type]));const time=element('time','memory-date',day(record.date));time.dateTime=record.date;const span=element('span');span.append(time);meta.append(span);
-  const name=element('strong','section-name',record.title),description=element('p','section-description',record.short||record.text);copy.append(meta,name,description);card.append(cover,copy);
+  const copy=element('div','section-copy'),meta=element('div','section-meta');const kind=element('b','',kinds[record.type]);kind.prepend(sectionGlyph(record.type));meta.append(kind);const time=element('time','memory-date',day(record.date));time.dateTime=record.date;time.dataset.compact=record.date.slice(2).split('-').reverse().join('.');const span=element('span');span.append(time);meta.append(span);
+  const name=element('strong','section-name',record.title),description=element('p','section-description',record.short||record.text);copy.append(meta,name,description,sectionSignals());card.append(cover,copy);
+  cover.append(sectionSignals(true));
   const mark=element('button','memory-mark');mark.dataset.action='save';mark.setAttribute('aria-pressed',String(marked.has(record.id)));mark.setAttribute('aria-label',(marked.has(record.id)?'Убрать из избранного':'В избранное')+' — '+record.title);mark.innerHTML=bookmark;entry.append(card,mark);
   const select=()=>{filter.selected=record.id;orbit.setPicked(record.user?[]:record.pics?.slice(0,1)||[])};
   card.addEventListener('focus',select);card.addEventListener('pointerenter',select);card.addEventListener('pointerleave',()=>orbit.setPicked([]));card.addEventListener('blur',()=>orbit.setPicked([]));
@@ -59,7 +63,7 @@ function createJournal({audio,bands,motion,openEntry,backToJournal,togglePause,o
   feed.replaceChildren();orbit.setPicked([]);
   const shown=sorted().filter(matches);for(const record of shown)feed.append(entryNode(record));
   feed.hidden=!shown.length;$('#memory-empty').hidden=!!shown.length;$('#memory-empty p').textContent=filter.kind==='Видео'?'Видео пока нет':filter.saved?'Избранных записей не найдено':'Записей не найдено';$('#memory-counter').textContent='Найдено записей — '+shown.length;
-  if(reset&&active)layout.setScroll(root.clientWidth<=850?root.querySelector('.memory-content').offsetTop:0);layout.updateTrack();
+  if(reset&&active)layout.setScroll(root.clientWidth<=850?root.querySelector('.memory-content').offsetTop:0);
  }
  function resetFilters(){filter=defaultFilters();render(true)}
  function toggleSearch(on){filter.searchOpen=on;if(!on)filter.query='';render(true);(on?search:$('#memory-find')).focus({preventScroll:true})}

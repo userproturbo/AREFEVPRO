@@ -108,15 +108,13 @@ details p{margin-top:0}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .paused .brand *,.background-tab .brand *{animation-play-state:paused!important}
 @@sectionListCSS@@
-html[data-particle-scroll] .split-list-screen .section-track{visibility:hidden}
-html[data-particle-scroll] :is(#projects,#project-detail,#journal,#memory-reader,#page){scrollbar-width:none}
-html[data-particle-scroll] :is(#projects,#project-detail,#journal,#memory-reader,#page)::-webkit-scrollbar{display:none}
+html[data-particle-scroll] :is(#project-detail,#memory-reader,#page){scrollbar-width:none}
+html[data-particle-scroll] :is(#project-detail,#memory-reader,#page)::-webkit-scrollbar{display:none}
 #particle-scrollbar{position:fixed;z-index:3;touch-action:none;width:30px;cursor:pointer;user-select:none;outline-offset:1px;border-radius:5px}
 #particle-scrollbar.drag{cursor:grabbing}
 #particle-scrollbar canvas{width:64px;pointer-events:none;position:absolute;height:100%;left:50%;transform:translateX(-50%);top:0}
 #particle-scrollbar.pocket{pointer-events:none}
 #particle-scrollbar.pocket canvas{transform:translateX(-50%) scaleX(.55)}
-@media(forced-colors:active){.split-list-screen .section-track{visibility:hidden}.split-list-screen .section-list{scrollbar-color:auto;scrollbar-width:thin}.split-list-screen .section-list::-webkit-scrollbar{display:block}}
 @@projectsCSS@@
 @@projectPageCSS@@
 @@projectEditorCSS@@
@@ -148,7 +146,7 @@ html[data-particle-scroll] :is(#projects,#project-detail,#journal,#memory-reader
    <button id="project-search-toggle" type="button" aria-label="Поиск" aria-expanded="false" aria-controls="project-search-panel"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="m16 16 6 6" stroke="currentColor" stroke-width="1.7"/></svg><span>Поиск</span></button>
    <div id="project-search-panel" class="section-query" hidden><label class="sr" for="project-search">Поиск по названию</label><input id="project-search" type="search" placeholder="Поиск по названию" autocomplete="off"/><button id="project-search-clear" type="button" aria-label="Очистить поиск">×</button><button id="project-search-close" type="button" aria-label="Закрыть поиск">✓</button></div>
   </div>
-  <div class="section-list-wrap"><div class="project-grid section-list" id="project-grid" role="region" aria-label="Список проектов" tabindex="0"></div><div class="section-track" hidden aria-hidden="true"><div class="section-thumb"></div></div></div>
+  <div class="project-grid section-list" id="project-grid" role="region" aria-label="Список проектов" tabindex="0"></div>
   <div id="projects-empty" class="section-empty" hidden><p>Проекты не найдены</p><button id="project-reset" type="button">Сбросить фильтры</button></div><div class="sr" id="project-counter" role="status"></div>
  </div>
 </section>
