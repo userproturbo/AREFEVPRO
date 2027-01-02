@@ -1,0 +1,17 @@
+{
+  "home": {
+    "inputs": "ea95cd6502f67f19573815207dfb7ed4791a606392851757f3f76997474a840c",
+    "desktop": "44288ccd0acecfb8a41dd82750a78248635c6f236b63c98218d270a509ccbc60",
+    "mobile": "649c3ae637aaa43caf0f697e8a8d906d3af5b2b1a036acf72637b7a493ad2726"
+  },
+  "projects": {
+    "inputs": "b9f7af6f32b8b96476c8340f8a91a8c5159370c6b342d6664fcd6383082ba85c",
+    "desktop": "588ca2b9f324690a473054b75d8ebd7b30feb46f258c1cd255edccaecf16ee09",
+    "mobile": "73a0dbb1035dd86ffe6d4a99509bf2b7c004427e6f5449e6748a4bed53337141"
+  },
+  "journal": {
+    "inputs": "e71dbd29368fc624f6b3c9aa5cccb1075305214856c4b9fa1e07f8eb9c632858",
+    "desktop": "9da1be92fec622179187280b5cd120d3e84f1d07b37e64eb2e522cc05a460edb",
+    "mobile": "2076d45a604e889facbd8fae8915e1ea60b54ab46c21e4f5e51a5c5f98227656"
+  }
+}

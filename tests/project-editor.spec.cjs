@@ -25,20 +25,36 @@ test('автор V1: предпросмотр карточки, этапы, сс
   await open(page);await getField(page,'Название').fill('Локальный проект V1');await getField(page,'Статус').fill('Тестовый статус');await getField(page,'Текст карточки в каталоге').fill('Новая карточка');
   await getField(page,'Обзор · С чего всё началось').fill(unique+'\n\nВторой абзац');await expect(page.locator('#ap-name')).toHaveText('Локальный проект V1');
   if(isMobile){await editor(page).getByRole('button',{name:'Предпросмотр'}).click();await expect(editor(page)).toBeHidden();await expect(page.locator('#ap-name')).toHaveText('Локальный проект V1');await open(page);await expect(getField(page,'Название')).toHaveValue('Локальный проект V1')}
-  await tab(page,'Этапы');await editor(page).getByRole('button',{name:'＋ Добавить этап'}).click();const stage=page.locator('#std-stages5');
+  await tab(page,'Этапы');await editor(page).getByRole('button',{name:'＋ Добавить этап'}).click();const stages=page.locator('[id^="std-stages"]');
+  const stage=stages.last();
+  const movedStage=stages.nth(source.stages.length-1);
   await stage.getByLabel('Дата или версия').fill('v-test');await stage.getByLabel('Заголовок этапа').fill('Тестовый этап');await stage.getByLabel('Описание этапа').fill('Описание этапа');
-  await stage.getByRole('button',{name:'Выше'}).click();await expect(page.locator('#std-stages4').getByLabel('Заголовок этапа')).toHaveValue('Тестовый этап');
-  await confirmClick(page,page.locator('#std-stages4').getByRole('button',{name:'Удалить'}),false);await expect(page.locator('#std-stages4').getByLabel('Заголовок этапа')).toHaveValue('Тестовый этап');
-  await tab(page,'Материалы');await editor(page).getByRole('button',{name:'＋ Добавить ссылку'}).click();const link=page.locator('#std-links3');
+  await stage.getByRole('button',{name:'Выше'}).click();await expect(movedStage.getByLabel('Заголовок этапа')).toHaveValue('Тестовый этап');
+  await confirmClick(page,movedStage.getByRole('button',{name:'Удалить'}),false);await expect(movedStage.getByLabel('Заголовок этапа')).toHaveValue('Тестовый этап');
+  await tab(page,'Материалы');await editor(page).getByRole('button',{name:'＋ Добавить ссылку'}).click();const links=page.locator('[id^="std-links"]');
+  const link=links.last();
+  const movedLink=links.nth(source.links.length-1);
   await link.getByLabel('Название ссылки').fill('Коммит теста');await link.getByLabel('Адрес ссылки').fill('https://github.com/userproturbo/AREFEVPRO/commit/9308b09');await link.getByRole('button',{name:'Выше'}).click();
   const one=await png('#010203'),two=await png('#445566');
   await choose(page,editor(page).getByRole('button',{name:'＋ Добавить фото или скриншот'}),{name:'first.png',mimeType:'image/png',buffer:one});await expect(page.locator('#std-photos0')).toBeVisible();await page.locator('#std-photos0').getByLabel('Подпись').fill('Первый снимок');
   await choose(page,editor(page).getByRole('button',{name:'＋ Добавить фото или скриншот'}),{name:'second.png',mimeType:'image/png',buffer:two});await expect(page.locator('#std-photos1')).toBeVisible();await page.locator('#std-photos1').getByLabel('Подпись').fill('Второй снимок');await page.locator('#std-photos1').getByRole('button',{name:'Выше'}).click();
   await expect(page.locator('#ap-photos button').first()).toHaveText('Второй снимок');await save(page);
   await page.reload();await expect(page.locator('#ap-name')).toHaveText('Локальный проект V1');await expect(page.locator('#ap-about')).toContainText(unique);expect(await page.evaluate(()=>window.projectInjected)).toBeUndefined();
-  await expect(page.locator('#ap-log > div').nth(4)).toContainText('Тестовый этап');await expect(page.locator('#ap-links a').nth(2)).toHaveText('Коммит теста');await expect(page.locator('#ap-photos button').first()).toHaveText('Второй снимок');
+  await expect(page.locator('#ap-log > div').nth(source.stages.length-1)).toContainText('Тестовый этап');await expect(page.locator('#ap-links a').nth(source.links.length-1)).toHaveText('Коммит теста');await expect(page.locator('#ap-photos button').first()).toHaveText('Второй снимок');
   await open(page);await getField(page,'Название').fill('Отменённая версия');page.once('dialog',dialog=>dialog.dismiss());await page.keyboard.press('Escape');await expect(editor(page)).toBeVisible();await expect(page.locator('#ap-name')).toHaveText('Отменённая версия');
   await confirmClick(page,editor(page).getByRole('button',{name:'Отменить'}));await expect(editor(page)).toBeHidden();await expect(page.locator('#ap-name')).toHaveText('Локальный проект V1');
+  await open(page);
+  await tab(page,'Этапы');
+  await expect(movedStage.getByLabel('Заголовок этапа')).toHaveValue('Тестовый этап');
+  await confirmClick(page,movedStage.getByRole('button',{name:'Удалить'}));
+  await tab(page,'Материалы');
+  await expect(movedLink.getByLabel('Название ссылки')).toHaveValue('Коммит теста');
+  await confirmClick(page,movedLink.getByRole('button',{name:'Удалить'}));
+  await save(page);
+  await page.reload();
+  await expect(page.locator('#ap-name')).toHaveText('Локальный проект V1');
+  await expect(page.locator('#ap-log h3')).toHaveText(source.stages.map(stage=>stage.title));
+  await expect(page.locator('#ap-links a')).toHaveText(source.links.map(link=>link.title));
   await page.locator('#ap-back').click();await page.getByRole('button',{name:'Поиск',exact:true}).click();await page.locator('#project-search').fill('локальный');const card=page.getByRole('link',{name:'Локальный проект V1'});await expect(card).toBeVisible();await expect(card).toContainText('Новая карточка');await expect(card).toContainText('Тестовый статус');
   await card.click();await expect(page).toHaveURL(url+'#projects/arefevpro');
  });
@@ -128,5 +144,25 @@ test('панель автора на десяти ширинах и в альб�
    await expect(editor(page).getByRole('button',{name:'Сохранить',exact:true})).toBeVisible();await expect(editor(page).getByRole('button',{name:'Отменить',exact:true})).toBeVisible();await expect(getField(page,'Название')).toHaveValue('Проверка размеров');
   }
   await confirmClick(page,editor(page).getByRole('button',{name:'Отменить'}));await expect(page.locator('#ap-name')).toHaveText('AREFEVPRO');
+ });
+});
+
+test('V1: черновик прежней версии перекрывает только авторский текст и сохраняется при экспорте',async({page})=>{
+ await withAuthor(page,async()=>{
+  await expect(page.locator('#ap-log h3')).toHaveText(source.stages.map(stage=>stage.title));
+  const old={...source,lead:'Синтетический черновик прежней версии',stages:source.stages.slice(0,1)};
+  await page.evaluate(async data=>{
+   const store=createProjectDraftStore();
+   try{await store.write(data,null)}finally{store.close()}
+  },old);
+  await page.reload();
+  await expect(page.locator('#ap-intro')).toHaveText(old.lead);
+  await expect(page.locator('#ap-log h3')).toHaveCount(1);
+  await open(page);
+  await tab(page,'Экспорт');
+  expect(JSON.parse(await download(page,'Скачать данные (.json)'))).toEqual(old);
+  await page.goto(pathToFileURL(offline).href+'#projects/arefevpro');
+  await expect(page.locator('#ap-intro')).toHaveText(source.lead);
+  await expect(page.locator('#ap-log h3')).toHaveText(source.stages.map(stage=>stage.title));
  });
 });

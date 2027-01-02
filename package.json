@@ -15,7 +15,9 @@
     "test:db": "node tools/test-local-db.cjs",
     "build:studio": "node tools/studio-build.cjs",
     "build": "node tools/build.cjs",
-    "test": "node tools/check.cjs && node tools/check-memory.cjs",
+    "project:screens": "node tools/project-screens.cjs",
+    "project:check": "node tools/project-check.cjs",
+    "test": "npm run project:check && node tools/check.cjs && node tools/check-memory.cjs",
     "test:e2e": "npm run build && playwright test",
     "test:all": "npm run build && npm test && playwright test"
   },
