@@ -9,20 +9,21 @@ function sectionGeometry(w,h,memory=false,extra=0){
  const mast=memory?Math.round(limit(41,left*.102,93)):0;
  const usable=Math.max(1,Math.floor(h-top-mast-tools-below-bottom-extra));
  // Fit whole covers, with the gap measured between their outer edges.
- const spacing=memory ? .27 : .18;
- const preferred=memory ? Math.max(116,left*.32) : Math.max(132,left*.365);
- const minimum=memory ? Math.max(116,left*.229) : Math.max(128,left*.267);
+ const spacing=.27;
+ const preferred=Math.max(116,left*.32);
+ const minimum=Math.max(116,left*.229);
  const capacity=Math.floor((usable/minimum+spacing)/(1+spacing));
  const n=limit(1,capacity,usable>=preferred*(4+3*spacing) ? 4 : 3);
- const row=phone ? preferred : limit(minimum,usable/(n+(n-1)*spacing),preferred);
- const gap=row*spacing;
+ // Whole CSS pixels keep End and history restoration at the same scroll offset.
+ const row=phone ? preferred : Math.floor(limit(minimum,usable/(n+(n-1)*spacing),preferred));
+ const gap=phone ? row*spacing : Math.floor(row*spacing);
  // Reserve enough room for a compact date and a separate bookmark on narrow screens.
  const photoWidth=Math.min(left-161,Math.max(left*.47,left-207));
- const image=memory ? Math.min(row*1.7,left*.545,photoWidth) : row;
- const panel=row*(memory ? .91 : .81);
- const title=limit(15,Math.min(left*(memory ? .043 : .046),panel*(memory ? .156 : .18)),36);
- const detail=limit(12,Math.min(left*.03,panel*(memory ? .11 : .122)),24);
- const meta=limit(10.5,Math.min(left*(memory ? .021 : .024),panel*.105),20);
+ const image=Math.min(row*1.7,left*.545,photoWidth);
+ const panel=row*.91;
+ const title=limit(15,Math.min(left*.043,panel*.156),36);
+ const detail=limit(12,Math.min(left*.03,panel*.11),24);
+ const meta=limit(10.5,Math.min(left*.021,panel*.105),20);
  return {phone,x,left,gap,top,tools,below,bottom,n,row,image,panel,title,detail,meta,
   pad:limit(11,left*.035,29),rad:limit(12,left*.027,22),usable,
   view:Math.min(usable,row*n+(n-1)*gap),mast,

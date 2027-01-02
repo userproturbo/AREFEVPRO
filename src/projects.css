@@ -2,6 +2,9 @@
 #projects{overflow:hidden}#projects .projects-hero{height:100%}
 #hand-fallback{position:absolute;inset:0;display:grid;align-content:center;justify-items:end;pointer-events:none;background:radial-gradient(ellipse at 75% 50%,#0b245266,transparent 58%)}
 #hand-fallback img{width:58%;object-fit:contain;mix-blend-mode:screen}#hand-fallback span{color:#93b6e9;font-size:13px;margin:0 3vw}
+.project-card:is([href="#projects/robot-fix"],[href="#projects/balancing-robot"]) .section-cover img {
+ object-position:center top;
+}
 #project-search::-webkit-search-cancel-button{display:none}
 #projects-title{outline:none}
 #project-pulse{position:absolute;pointer-events:none;left:41.9%;top:0;width:27%;height:100%;overflow:visible}

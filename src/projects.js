@@ -20,11 +20,10 @@ function createProjects({audio,bands,motion,openProject,backToCatalog}) {
  }
  function linkCard(record){
   const link=document.createElement('a');link.className='project-card section-card';link.href='#projects/'+record.id;link.setAttribute('aria-label',record.title);
-  const cover=document.createElement('div');cover.className='section-cover';const img=document.createElement('img');img.src=record.cover;img.alt='';cover.append(img);
+  const cover=document.createElement('div');cover.className='section-cover';const img=document.createElement('img');img.src=record.cover;img.alt='';cover.append(img,sectionSignals(true));
   const copy=document.createElement('div');copy.className='section-copy';const meta=document.createElement('div');meta.className='section-meta';
   const type=document.createElement('b');type.textContent=record.category==='robots'?'PROроботов':'PROкод';const status=document.createElement('span');status.textContent=record.status;
-  const arrow=document.createElementNS('http://www.w3.org/2000/svg','svg');arrow.setAttribute('class','section-arrow');arrow.setAttribute('viewBox','0 0 20 20');arrow.setAttribute('aria-hidden','true');arrow.innerHTML='<path d="M2 18L18 2M2 2H18V18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>';
-  type.prepend(sectionGlyph(record.category));meta.append(type,status,arrow);const name=document.createElement('strong');name.className='section-name';name.textContent=record.title;const description=document.createElement('p');description.className='section-description';description.textContent=record.summary||record.description;
+  type.prepend(sectionGlyph(record.category));meta.append(type,status);const name=document.createElement('strong');name.className='section-name';name.textContent=record.title;const description=document.createElement('p');description.className='section-description';description.textContent=record.summary||record.description;
   copy.append(meta,name,description,sectionSignals());link.append(cover,copy);
   link.addEventListener('mouseenter',()=>impulse(link));link.addEventListener('focus',()=>{selected=record.id;impulse(link)});
   link.addEventListener('click',event=>{if(event.button||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;event.preventDefault();selected=record.id;scroll=layout.getScroll();openProject(record.id)});

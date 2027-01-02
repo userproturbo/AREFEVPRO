@@ -13,7 +13,8 @@ for (const section of ['projects', 'journal']) {
     const card = list.locator('.section-card').first();
     await expect(card).toBeVisible();
     await expect(card.locator('.section-meta b svg')).toHaveAttribute('aria-hidden', 'true');
-    const sizes = isMobile ? [320, 360, 390, 430, 768, 850] : [850, 851, 1280, 1440, 1600, 1920, 2048, 2560];
+    await expect(list.locator('.section-arrow')).toHaveCount(0);
+    const sizes = isMobile ? [320, 360, 390, 430, 521, 768, 850] : [850, 851, 1251, 1280, 1440, 1600, 1920, 2048, 2560];
     for (const width of sizes) {
       await page.setViewportSize({ width, height: width===1600 ? 758 : isMobile ? 844 : 900 });
       await expect.poll(() => list.evaluate(node => {
@@ -33,20 +34,26 @@ for (const section of ['projects', 'journal']) {
           const panel = item.querySelector('.section-copy').getBoundingClientRect();
           const protrusion = image.height / panel.height;
           const previous = items[index-1]?.querySelector('.section-cover').getBoundingClientRect();
-          if (previous && Math.abs((image.top - previous.bottom) / image.height - (journal ? .27 : .18)) > .01) return false;
+          if (previous && Math.abs((image.top - previous.bottom) / image.height - .27) > .01) return false;
           if (Math.abs(image.top + image.bottom - panel.top - panel.bottom) > 1 ||
-              Math.abs(protrusion - (journal ? 1.15 : 1.30)) > .08 ||
+              Math.abs(protrusion - 1 / .91) > .08 ||
               image.left >= panel.left || image.right <= panel.left ||
               image.top < box.top - .5 || image.bottom > box.bottom + .5) return false;
-          if (journal ? image.width <= image.height || (root.clientWidth >= 1280 && Math.abs(image.width / image.height - 1.7) > .02) :
-              Math.abs(image.width - image.height) > .5) return false;
-          const action = (item.querySelector('.section-arrow') || item.parentNode.querySelector('.memory-mark')).getBoundingClientRect();
+          if (image.width <= image.height ||
+              (root.clientWidth >= 1280 && Math.abs(image.width / image.height - 1.7) > .02)) return false;
+          if (getComputedStyle(item, '::before').boxShadow === 'none') return false;
           const info = item.querySelector('.section-meta span');
+          if (journal) {
+            const mark = item.parentNode.querySelector('.memory-mark').getBoundingClientRect();
+            const gutter = parseFloat(getComputedStyle(item.querySelector('.section-copy')).paddingRight);
+            if (panel.right - mark.right < gutter + 4 || mark.top - panel.top < panel.height * .075 ||
+                title.top < mark.bottom - 1 || info.getBoundingClientRect().right > mark.left + 1) return false;
+          }
           const description = item.querySelector('.section-description').getBoundingClientRect();
           return image.width > 40 && title.left >= image.right - 1 && title.right <= box.right + 1 &&
-            title.top >= action.bottom - 1 && info.getBoundingClientRect().right <= action.left + 1 &&
+            title.top >= info.getBoundingClientRect().bottom - 1 &&
             description.height > 0 && description.bottom <= panel.bottom - panel.height * .095 + 1 &&
-            (root.id !== 'journal' || info.clientWidth > 0) && info.scrollWidth <= info.clientWidth + 1;
+            info.clientWidth > 0 && info.scrollWidth <= info.clientWidth + 1;
         });
         return fits && root.scrollWidth <= root.clientWidth + 1 && node.scrollWidth <= node.clientWidth + 1 &&
           [frame, windowArt].every(url => url.includes('data:image/svg+xml;base64,'));
@@ -89,14 +96,12 @@ for(const section of ['projects','journal']){
     await expect(card.locator('.card-signal')).toHaveCSS('pointer-events','none');
     await expect(card.locator('.card-beacon')).toHaveCount(3);
     const cover=card.locator('.section-cover');
-    const running=()=>cover.evaluate(el=>el.querySelector('.card-sweep')?
-      getComputedStyle(el.querySelector('.card-sweep')).animationName:
-      getComputedStyle(el,'::after').animationName);
-    expect(await running()).toBe(section==='projects'?'card-orbit':'card-lens');
+    const sweep=cover.locator('.card-sweep');
+    await expect(sweep).toHaveCSS('animation-name','card-lens');
+    await expect(sweep).toHaveCSS('animation-duration','6s');
     await expect(spark).toHaveCSS('animation-duration','6s');
     const delays=await page.locator('#'+section+' .card-spark').evaluateAll(all=>all.slice(0,3).map(el=>getComputedStyle(el).animationDelay));
     expect(new Set(delays).size).toBe(3);
-    if(section==='projects')expect(await cover.evaluate(el=>getComputedStyle(el,'::after').animationDuration)).toBe('24s');
     const image=cover.locator('img');
     await expect(image).toHaveCSS('transform','none');
     const rect=await image.boundingBox();
@@ -133,7 +138,7 @@ for(const section of ['projects','journal']){
     await expect(spark).toHaveCSS('animation-play-state','running');
     await page.emulateMedia({reducedMotion:'reduce'});
     await expect(spark).toHaveCSS('animation-name','none');
-    await expect.poll(running).toBe('none');
+    await expect(sweep).toHaveCSS('animation-name','none');
   });
 }
 
@@ -167,10 +172,10 @@ test('Длинные названия, описания и обложка вид
     if(Math.abs(parseFloat(root.style.getPropertyValue('--section-row'))-expected.row)>.01)return false;
     const name=el.querySelector('.section-name').getBoundingClientRect();
     const cover=el.querySelector('.section-cover').getBoundingClientRect();
-    const button=(el.querySelector('.section-arrow')||el.parentNode.querySelector('.memory-mark')).getBoundingClientRect();
+    const meta=el.querySelector('.section-meta').getBoundingClientRect();
     const desc=el.querySelector('.section-description').getBoundingClientRect();
     const panel=el.querySelector('.section-copy').getBoundingClientRect();
-    return el.scrollWidth<=el.clientWidth+1&&name.left>=cover.right&&name.top>=button.bottom-1&&
+    return el.scrollWidth<=el.clientWidth+1&&name.left>=cover.right&&name.top>=meta.bottom-1&&
      desc.top>=name.bottom&&desc.height>=parseFloat(getComputedStyle(el.querySelector('.section-description')).lineHeight)-.1&&
      desc.bottom<=panel.bottom-.095*panel.height+1;
    })).toBe(true);

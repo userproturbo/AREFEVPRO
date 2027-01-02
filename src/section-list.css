@@ -14,13 +14,17 @@
 .split-list-screen .section-query input::placeholder{color:#9baed4}.split-list-screen .section-query button{width:36px;height:100%;justify-content:center}
 .split-list-screen .section-list {
  --action:clamp(23px,calc(var(--section-panel)*.195),42px);
+ --panel-top:calc(var(--section-panel)*.08);
  --gutter:clamp(8px,calc(var(--section-left)*.027),28px);
  position:relative; height:var(--section-view); display:flex; flex-direction:column;
  gap:var(--section-gap); overflow:auto; overscroll-behavior-y:contain;
  outline-offset:3px;
 }
 @media(min-width:851px) {
- #project-grid,#memory-feed {scrollbar-width:none}
+ .split-list-screen .section-list {
+  /* Let the shadow extend beyond the list without moving the card edges. */
+  box-sizing:content-box; margin:-9px -18px; padding:9px 18px; scrollbar-width:none;
+ }
  #project-grid::-webkit-scrollbar,#memory-feed::-webkit-scrollbar {display:none}
 }
 @media(max-width:850px) {
@@ -34,10 +38,15 @@
  grid-template-columns:minmax(0,1fr); height:var(--section-row); align-items:center;
  text-decoration:none; text-align:left; color:#f4fbff;
 }
+.split-list-screen .section-card::before {
+ content:""; position:absolute; inset:7% 1% 8%; z-index:-1; pointer-events:none;
+ border-radius:var(--section-rad);
+ box-shadow:0 6px 18px -3px #164aff52,0 3px 9px -2px #00bfff33;
+}
 .split-list-screen .section-copy {
  grid-area:1/1; position:relative; isolation:isolate; min-width:0;
  margin-left:var(--overlap); height:var(--section-panel);
- padding:calc(var(--section-panel)*.055) var(--gutter) calc(var(--section-panel)*.107)
+ padding:var(--panel-top) var(--gutter) calc(var(--section-panel)*.107)
   calc(var(--section-image) - var(--overlap) + var(--gutter));
  display:grid; grid-template-rows:auto auto minmax(0,1fr);
  background:url("card-frame.svg") center/100% 100% no-repeat;
@@ -57,20 +66,21 @@
 }
 .split-list-screen .section-cover {
  grid-area:1/1; position:relative; z-index:1; width:var(--section-image); height:var(--section-row);
- display:grid;place-items:center; isolation:isolate;
+ display:grid; place-items:center; isolation:isolate; overflow:hidden;
+ clip-path:polygon(0 0,90% 0,100% 14%,100% 100%,10% 100%,0 86%);
+ border-radius:calc(var(--section-rad)*.64);
+ background:radial-gradient(ellipse at 54% 46%,#1856a4,#061c48 65%,#082a57);
 }
-.split-list-screen .project-card .section-cover {overflow:hidden; border-radius:50%}
 .split-list-screen .section-cover img {
- display:block; position:absolute; inset:4.5%; width:91%; height:91%;
- border-radius:50%; object-fit:cover; transition:filter .25s;
+ display:block; position:absolute; inset:0; width:100%; height:100%; object-fit:cover;
 }
 .split-list-screen .section-cover::after {
  content:""; position:absolute; inset:0; pointer-events:none;
- background:url("card-orbit.svg") center/contain no-repeat; transition:filter .3s;
+ background:url("card-photo.svg") center/100% 100% no-repeat; transition:filter .3s;
 }
 .split-list-screen .section-meta {
  display:flex; align-items:center; font-size:var(--section-meta); color:#c6d9f5;
- gap:.79em; min-width:0; line-height:1.2; min-height:var(--action);
+ gap:.46em; min-width:0; line-height:1.2; min-height:var(--action);
 }
 .split-list-screen .section-meta b {
  display:flex; align-items:center; color:#81d5f7; gap:.42em; font-weight:600; flex:none;
@@ -81,19 +91,18 @@
 }
 .split-list-screen .section-meta span {
  display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
- border-left:1px solid #6fa7ec82; padding-left:.79em; min-width:0;
+ border-left:1px solid #6fa7ec82; padding-left:.46em; min-width:0;
 }
-.split-list-screen .section-arrow,.split-list-screen .memory-mark {
+.split-list-screen .memory-mark {
  width:var(--action); height:var(--action); border-radius:50%; flex:none;
  background:linear-gradient(150deg,#23529255,#0a265447); color:#98dbff;
  border:1px solid #72b2f674; box-shadow:inset 0 0 9px #2584ff22;
  transition:background .22s,box-shadow .22s,color .22s,border-color .22s;
 }
-.split-list-screen .section-arrow {margin-left:auto; padding:calc(var(--action)*.26)}
 .split-list-screen .section-name {
  font-size:min(var(--section-title),calc(var(--section-left)*.044 + 1px));
  font-weight:700; color:#fff; line-height:1.1; letter-spacing:-.021em;
- margin:.12em 0 .17em; overflow-wrap:anywhere;
+ margin:.10em 0 .15em; overflow-wrap:anywhere;
  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
 }
 .split-list-screen .section-description {
@@ -103,14 +112,13 @@
 }
 .split-list-screen .section-card:focus-visible {outline:2px solid #8fffff;outline-offset:-2px;border-radius:var(--section-rad)}
 .split-list-screen :is(.section-card:focus-visible,.memory-entry.over .section-card,.memory-entry:focus-within .section-card) .section-copy::before {opacity:1}
-.split-list-screen .section-card:focus-visible .section-arrow,
 .split-list-screen .memory-mark:is(:focus-visible,[aria-pressed=true]){
  background:#0064bd;color:white;box-shadow:0 0 12px #00cfff73;border-color:#94ffff;
 }
 @media(hover:hover) {
  .split-list-screen .section-card:hover .section-copy::before {opacity:1}
  .split-list-screen .section-card:hover .section-cover::after {filter:brightness(1.16)}
- .split-list-screen .section-card:hover .section-arrow,.split-list-screen .memory-mark:hover {
+ .split-list-screen .memory-mark:hover {
   background:#1b78cb8c; color:white; box-shadow:0 0 12px #00cfff73; border-color:#94ffff;
  }
 }
@@ -139,24 +147,10 @@
  .split-list-screen .section-meta b {gap:.25em}
  .split-list-screen .section-name {margin:.12em 0 .19em}
  .split-list-screen .section-description {line-height:1.15}
- .split-list-screen .memory-date {font-size:0}
- .split-list-screen .memory-date::after {content:attr(data-compact);font-size:11px}
 }
 @media (max-width:410px),(min-width:851px) and (max-width:990px) {
  .split-list-screen .project-card .section-meta span {white-space:normal;line-height:1.04}
  .split-list-screen .section-meta b svg {width:1.1em;height:1.1em}
-}
-@media (min-width:1260px),(min-width:530px) and (max-width:850px) {
- .split-list-screen .project-card .section-copy {padding-top:calc(var(--section-panel)*.076)}
-}
-@media (max-width:357px) {
- .split-list-screen .project-card .section-meta {
-  display:grid; grid-template-columns:minmax(0,1fr) auto; gap:0 3px;
- }
- .split-list-screen .project-card .section-meta span {
-  border:0; padding:0; white-space:nowrap; line-height:1.15;
- }
- .split-list-screen .project-card .section-arrow {grid-area:1/2/3/3}
 }
 @media(forced-colors:active) {
  .split-list-screen .section-card {outline:1px solid CanvasText;outline-offset:-1px}
@@ -179,9 +173,6 @@
 .card-signal :is(.card-trail,.card-spark),.card-viewfinder .card-sweep {opacity:0}
 @media (prefers-reduced-motion:no-preference) {
  .split-list-screen :is(.card-signal,.card-viewfinder) {transform:translateZ(0)}
- .split-list-screen .project-card .section-cover::after {
-  animation:card-orbit 24s linear var(--shift) infinite;
- }
  .split-list-screen .card-signal :is(.card-trail,.card-spark) {
   stroke:#9ef5ff; stroke-dasharray:13 500; stroke-width:1.75; opacity:.87;
   animation:card-packet 6s linear var(--shift) infinite;
@@ -201,7 +192,6 @@
   animation:card-echo 6s ease-in-out var(--shift) infinite;
  }
 }
-@keyframes card-orbit {to {transform:rotate(1turn)}}
 @keyframes card-lens {from {stroke-dashoffset:0}to {stroke-dashoffset:-360}}
 @keyframes card-packet {
  0% {stroke-dashoffset:50}
@@ -216,7 +206,6 @@
  50% {opacity:1;transform:scale(1.16)}
 }
 body:is(.paused,.background-tab) .split-list-screen .section-card :is(.card-signal,.card-viewfinder) path,
-body:is(.paused,.background-tab) .split-list-screen .section-card .section-cover::after,
 body:is(.paused,.background-tab) #journal .section-cover.quote::before,
 body:is(.paused,.background-tab) .split-list-screen .section-card:hover .section-copy::after {
  animation-play-state:paused;
